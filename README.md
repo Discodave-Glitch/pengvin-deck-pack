@@ -1,0 +1,77 @@
+# PengVIn Deck Pack
+
+Sets up [PengVIn](#credits) on a Steam Deck with one double-click: the program, its graphics driver, tuned settings, an audio crackle fix and the Gaming Mode shortcuts.
+
+> **Unofficial fan-made pack. No game files are included.** You need your own legally obtained copy of the game. See [No affiliation](#no-affiliation).
+
+## Before you start
+
+- **Power and internet:** plug the Deck in and connect to Wi-Fi.
+- **Graphics memory at 4 GB:** power the Deck off, hold **Volume Up** and press **Power**, then go to Setup Utility → Advanced → UMA Frame Buffer Size → **4G** → Save & Exit.
+- **Free space:** 40 GB on the internal drive, plus room for your game folder.
+- **Steam:** signed in on the Deck at least once.
+
+## Install
+
+1. Hold the power button and choose **Switch to Desktop**.
+2. Open the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest) and download **Source code (zip)**, under Assets.
+3. Right-click the zip and extract it. Don't run it from inside the zip.
+4. Open the folder, double-click **START-HERE** and press **Launch**.
+5. Say whether your game files are already on the Deck, then pick your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
+6. If it asks for a Radicle passphrase, make one up and keep it private. Radicle is what downloads PengVIn.
+7. Leave the window open. Allow 30 minutes or more, because PengVIn and its driver are built on your Deck.
+8. Press **Yes** when it asks to restart Steam.
+
+It's finished when it says **All done**. It then starts the game.
+
+After that, play from Gaming Mode: **Library → Non-Steam → Grand Theft Auto VI**.
+
+### Game files on a PC?
+
+Choose **No, they're on my PC**. The pack installs [LocalSend](https://localsend.org) on the Deck and shows you the steps. On the PC, install the LocalSend program, not the web version, and send the whole folder over the same Wi-Fi.
+
+## Presets
+
+Open **PengVIn Launcher** to change preset, then close it before you play.
+
+| Preset | Best for |
+|---|---|
+| `rt-clear` (default) | Best picture: missions, cutscenes and indoors |
+| `rt-fast` | Driving. Rooms lit only by a window can go black and white |
+| `medium` | Better textures than low. Indoors can glow white |
+| `low` | Lightest graphics. Indoors can glow white |
+
+The settings aim for 15 real frames per second, shown as 30 with frame generation. Busy parts of the city can dip below that. They were tuned on an LCD Steam Deck with 16 GB of memory.
+
+## If something goes wrong
+
+- **It says STOPPED:** read the message above it, fix that, then double-click START-HERE again. Finished steps are skipped or safely repeated.
+- **There's a line starting `problem`:** that's the reason PengVIn gave. It's often a missing or damaged game file.
+- **The Deck doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
+- **The game won't start after you moved its folder:** move it back to where it was when you ran START-HERE.
+- **The picture looks worse after changing Upscaler Quality in the game's PengVIn menu:** restart the game.
+
+More detail is in [README.txt](README.txt).
+
+## What it changes on your Deck
+
+- Installs Radicle, PengVIn, and a Distrobox container called `pengvin`, all in your home folder
+- Writes PengVIn's settings, after backing up any you already have
+- Adds two Steam shortcuts, after backing up your shortcut list
+- Installs LocalSend, only if you say your files are on a PC
+
+Radicle is peer-to-peer, so while it's running your Deck may share PengVIn's public source code with others.
+
+## No affiliation
+
+This is an unofficial, fan-made project. It is not affiliated with, endorsed by, sponsored by or supported by Rockstar Games, Take-Two Interactive, Valve, Microsoft, AMD, Intel, the PengVIn developers, Radicle, LocalSend or anyone else named here. All names and trademarks belong to their owners and are used only to say what the pack works with.
+
+**No game content:** this repository has no game files, keys or downloads of the game, and no links to any. Please don't ask for them or share them here. Use only a copy you legally own, and check that using it this way is allowed where you live.
+
+**No warranty:** the pack is provided as it is, and you use it at your own risk. It installs third-party software and test builds that can crash or stop working. Back up anything important first. The author isn't responsible for lost data, damage, account problems or anything else that comes from using it.
+
+**Support:** please don't contact the companies or projects above about problems with this pack.
+
+## Credits
+
+PengVIn, Radicle, Mesa, Distrobox and LocalSend are the work of their own developers, under their own licences. This pack only downloads them and sets them up.

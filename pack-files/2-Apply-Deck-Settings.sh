@@ -1,0 +1,202 @@
+#!/usr/bin/bash
+# PengVIn Steam Deck settings: applies the tuned Deck config from deck-settings.toml.
+# Safe to run again: it backs up any existing config first and restores it if validation fails.
+set -Euo pipefail
+cd -- "$(dirname -- "$0")"
+pack="$PWD"
+cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/PengVIn"
+cfg="$cfg_dir/config.toml"
+pengvin="$HOME/.local/share/PengVIn/current/pengvin"
+stamp=$(date +%Y%m%d-%H%M%S)
+say(){ printf '\n== %s\n' "$*"; }
+fail(){ printf '\nSTOPPED: %s\n' "$*"; exit 1; }
+box(){ distrobox enter -n pengvin -- "$@"; }
+
+echo "PengVIn  |  Steam Deck settings"
+
+say "Checking PengVIn is installed"
+command -v distrobox >/dev/null || fail "distrobox is missing. Run 1-Install-PengVIn first."
+podman container exists pengvin 2>/dev/null || fail "The 'pengvin' container doesn't exist. Run 1-Install-PengVIn first."
+[[ -x "$pengvin" ]] || fail "PengVIn isn't built yet ($pengvin). Run 1-Install-PengVIn first."
+[[ -f "$pack/deck-settings.toml" ]] || fail "deck-settings.toml is missing from the pack folder."
+pgrep -f '^[^ ]*/PengVIn/[^ ]*/pengvin( |$)' >/dev/null && fail "PengVIn is running. Quit it (and its launcher) first, then run this again."
+echo "OK"
+
+say "Choosing the game folder"
+game=""
+if [[ -f "$cfg" ]]; then game=$(sed -n 's/^game = "\(.*\)"$/\1/p' "$cfg" | head -1); fi
+if [[ -n "${1:-}" ]]; then game="$1"; fi
+if [[ -z "$game" || ! -f "$game/game_scarlett_master.exe" ]]; then
+    if command -v kdialog >/dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+        game=$(kdialog --title "Choose the game folder (it holds game_scarlett_master.exe)" --getexistingdirectory "$HOME") || fail "No folder chosen."
+    else
+        read -r -p "Full path of the game folder (holds game_scarlett_master.exe): " game
+    fi
+fi
+game="${game%/}"
+[[ -f "$game/game_scarlett_master.exe" && -f "$game/shaders.rpf" ]] || fail "$game doesn't hold game_scarlett_master.exe and shaders.rpf."
+[[ "$game" != *'"'* && "$game" != *'\'* ]] || fail "The folder path can't contain quotes or backslashes."
+echo "Game: $game"
+
+say "Checking graphics memory (BIOS UMA frame buffer)"
+vram=0
+for f in /sys/class/drm/card*/device/mem_info_vram_total; do
+    [[ -r $f ]] && vram=$(( $(cat "$f") / 1048576 )) && break
+done
+echo "Graphics memory: ${vram} MiB"
+low_vram=0
+if (( vram > 0 && vram < 3500 )); then
+    low_vram=1
+    cat <<'EOT'
+WARNING: these settings were tuned with 4 GB of graphics memory. With 1 GB the game runs
+out of memory, stutters and slows down. Strongly recommended: power off, hold Volume Up +
+Power, choose Setup Utility -> Advanced -> UMA Frame Buffer Size -> 4G -> Save & Exit.
+For now, a lighter low-memory version of the settings will be applied. Use low or medium:
+the rt- profiles need more memory.
+EOT
+fi
+
+say "Writing the settings"
+mkdir -p "$cfg_dir"
+backup=""
+if [[ -f "$cfg" ]]; then backup="$cfg.bak-pack-$stamp"; cp -p "$cfg" "$backup"; echo "Old config backed up to $backup"; fi
+tmp="$cfg.new-$stamp"
+{ printf 'game = "%s"\n\n' "$game"; cat "$pack/deck-settings.toml"; } > "$tmp"
+if (( low_vram )); then
+    sed -i -e 's/^texture_detail = .*/texture_detail = "quarter"/' \
+           -e 's/^texture_quality = .*/texture_quality = "low"/' \
+           -e 's/^vehicle_max_texture_quality = .*/vehicle_max_texture_quality = "low"/' \
+           -e 's/^upscaler_quality = .*/upscaler_quality = "ultra_performance"/' "$tmp"
+    echo "Low-memory changes: quarter textures, low texture quality, FSR Ultra Performance."
+fi
+
+# Stable 0.3.1 doesn't know fast_simulation and refuses a config that has it.
+if ! grep -aq fast_simulation "$pengvin"; then
+    sed -i -e '/^fast_simulation = /d' -e '/^\[profile\.[a-z-]*\.title\]$/d' "$tmp"
+    echo "This PengVIn build has no fast_simulation setting (the nightly does), so it was left out."
+fi
+
+say "Audio crackle fix (pipewire-alsa in the container)"
+if box sh -c 'pacman -Q pipewire-alsa >/dev/null 2>&1 || sudo -n pacman -S --noconfirm --needed pipewire-alsa' >/dev/null 2>&1 \
+   && box pacman -Q pipewire-alsa >/dev/null 2>&1; then
+    echo "pipewire-alsa is installed. The 50 ms audio buffer fix stays on."
+else
+    echo "Couldn't install pipewire-alsa, so the audio fix is left out (sound would otherwise go silent)."
+    python3 -I - "$tmp" <<'PY'
+import sys, re
+p = sys.argv[1]; s = open(p).read()
+s = re.sub(r'\n# Audio crackle fix[^\n]*\n\[driver\.env\]\n(?:[A-Z_]+ = [^\n]*\n?)*', '\n', s)
+open(p, 'w').write(s)
+PY
+fi
+mv -f "$tmp" "$cfg"; chmod 600 "$cfg"
+
+say "Validating every profile with PengVIn (a launch from Steam refuses any conflict)"
+audio_on=0; grep -q '^PULSE_SERVER = ' "$cfg" && audio_on=1
+for prof in default low medium rt-clear rt-fast; do
+    # </dev/null: under timeout, distrobox would freeze waiting for the terminal.
+    out=$(timeout 180 distrobox enter -n pengvin -- "$pengvin" run --config "$cfg" --profile "$prof" --dry-run 2>&1 </dev/null | sed 's/\x1b\[[0-9;]*m//g') && rc=0 || rc=$?
+    bad=$(grep -E ' (WARN|ERROR) |^error|Choose FSR' <<<"$out" | head -10)
+    if (( audio_on )) && ! grep -q '^ *PULSE_SERVER=/nonexistent' <<<"$out"; then bad+=$'\n'"audio fix not applied"; fi
+    if [[ -n "$bad" ]] || ! grep -q 'display.upscaler = ' <<<"$out"; then
+        echo "Profile $prof:"; echo "$bad"
+        echo "What PengVIn said (exit code $rc; 124 means it never answered):"; { grep -iE '^ *(problem|error)' <<<"$out" || tail -15 <<<"$out"; } | head -20
+        if [[ -n "$backup" ]]; then cp -p "$backup" "$cfg"; echo "Your old config was put back."; else rm -f "$cfg"; fi
+        fail "PengVIn didn't accept the settings (see above)."
+    fi
+    printf '  %-9s OK  %s\n' "$prof" "$(grep -E 'display\.output ' <<<"$out" | sed 's/  */ /g; s/^ //')"
+done
+(( audio_on )) && echo "Audio fix active in all profiles."
+echo "Settings accepted."
+
+say "Steam launcher script"
+mkdir -p "$HOME/.local/bin"
+if [[ -f "$HOME/.local/bin/pengvin-steam.sh" ]] && ! cmp -s "$pack/pengvin-steam.sh" "$HOME/.local/bin/pengvin-steam.sh"; then
+    echo "An existing ~/.local/bin/pengvin-steam.sh was left as it is."
+else
+    install -m 755 "$pack/pengvin-steam.sh" "$HOME/.local/bin/pengvin-steam.sh"
+    echo "Installed ~/.local/bin/pengvin-steam.sh"
+fi
+if [[ -n "${PACK_PRESET:-}" ]]; then   # set by START-HERE-Install-Everything
+    python3 -I - "$cfg_dir/gui.json" "$PACK_PRESET" <<'PY3' || fail "Couldn't pick the preset."
+import json, os, sys
+p, name = sys.argv[1:]; d = json.load(open(p)) if os.path.exists(p) else {"update_channel": "unstable"}
+d["profile"] = name; json.dump(d, open(p, "w"), indent=2); print("Preset picked:", name)
+PY3
+elif [[ -f "$cfg_dir/gui.json" ]]; then
+    python3 -I - "$cfg_dir/gui.json" <<'PY2'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+if d.get("profile") not in ("low", "medium", "rt-clear", "rt-fast"):
+    if d.get("profile"): print("The old pick isn't in this pack:", d["profile"])
+    d["profile"] = "rt-clear"; json.dump(d, open(p, "w"), indent=2)
+print("Profile picked in the PengVIn launcher:", d["profile"])
+PY2
+else
+    echo "No profile picked yet: the base settings apply until you pick one in the PengVIn launcher."
+fi
+if [[ -s "$cfg_dir/steam-profile" ]]; then
+    echo "NOTE: $cfg_dir/steam-profile forces '$(head -c 40 "$cfg_dir/steam-profile")' for Steam. Delete that file if it isn't one of low, medium, rt-clear, rt-fast."
+else
+    echo "Steam launches use the profile picked in the PengVIn launcher."
+fi
+
+if [[ -n "${PACK_AUTO:-}" ]]; then exit 0; fi
+
+cat <<EOT
+
+Done. Four profiles: pick one in the PengVIn launcher (it also applies to Steam launches):
+  low        lightest graphics: interiors glow white
+  medium     better textures: interiors glow white
+  rt-clear   best picture, no white glow: missions, cutscenes and interiors
+  rt-fast    rt-clear without ray-traced lighting: faster for driving, but rooms lit
+             only by a window go black and white
+All four output at the native 1280x800, so menu and phone text stays readable.
+The audio crackle fix applies to all four.
+
+What every profile shares:
+  - 15 real frames per second, doubled to 30 by XeFG frame generation
+  - fullscreen, FSR 4 (INT8 for the Deck) on Performance with sharpening 0.5 (rt- profiles: Balanced, 0.8)
+  - Series S base, mostly Low, ray tracing only in the rt- profiles, soft shadows High (rt- profiles: Low), audio crackle fix
+  - performance recordings saved in ~/.local/state/PengVIn/captures
+
+To play from Gaming Mode (first time only):
+  1. Steam (Desktop Mode) -> Add a Game -> Add a Non-Steam Game -> Browse -> $HOME/.local/bin/pengvin-steam.sh
+     Then in that shortcut's Properties, set Launch Options to:
+       run --config "$cfg"
+  2. Leave Steam's Performance menu at defaults: no frame limit, 60 Hz, no Steam FSR, no TDP cap.
+  3. The first launch is slow while shaders compile.
+EOT
+
+say "Optional: LocalSend, for sending files between this Deck and a PC over Wi-Fi"
+ls_id=org.localsend.localsend_app
+if flatpak info "$ls_id" >/dev/null 2>&1; then
+    echo "LocalSend is already installed."
+else
+    want=n
+    if command -v kdialog >/dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+        kdialog --title "LocalSend" --yesno "Install LocalSend (free, from Flathub) to send files between this Deck and a PC over Wi-Fi?" && want=y
+    else
+        read -r -p "Install LocalSend (free, from Flathub) for Wi-Fi file transfer? [y/N] " want
+    fi
+    if [[ "$want" == [yY]* ]]; then
+        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+          && flatpak install --user -y --noninteractive flathub "$ls_id" \
+          && echo "LocalSend installed. It's in the app menu under Internet." \
+          || echo "LocalSend couldn't be installed (no internet?). You can install it later from Discover."
+    else
+        echo "Skipped. You can install it any time from Discover (search LocalSend)."
+    fi
+fi
+cat <<'EOT'
+
+How to connect a PC with LocalSend:
+  1. On the PC, download LocalSend from https://localsend.org (Windows, Mac or Linux) and open it.
+  2. On the Deck, in Desktop Mode, open LocalSend (app menu -> Internet).
+  3. Put both on the same Wi-Fi network. Each shows the other under "Send" -> "Nearby devices".
+  4. To send: pick Send -> choose files -> tap the other device. To receive: just keep
+     LocalSend open on the Deck (Receive tab) and accept the request.
+     Files received on the Deck go to ~/Downloads.
+  If the PC doesn't appear: allow LocalSend through the Windows firewall when it asks
+  (tick "Private networks"), and check both are on the same network, not a guest network.
+EOT

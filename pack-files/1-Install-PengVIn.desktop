@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=1 Install PengVIn
+Comment=PengVIn Steam Deck pack
+Exec=konsole --hold -e python3 -I -c "import os,sys; os.chdir(os.path.join(os.path.dirname(sys.argv[1]),'.')); os.execvp('bash',['bash','1-Install-PengVIn.sh'])" %k
+Icon=system-software-install
+Terminal=false

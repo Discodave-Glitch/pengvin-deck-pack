@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=START HERE - Install Everything
+Comment=PengVIn Steam Deck pack
+Exec=konsole --hold -e python3 -I -c "import os,sys; os.chdir(os.path.join(os.path.dirname(sys.argv[1]),'pack-files')); os.execvp('bash',['bash','START-HERE-Install-Everything.sh'])" %k
+Icon=system-software-install
+Terminal=false

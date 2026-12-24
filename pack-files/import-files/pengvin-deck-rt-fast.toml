@@ -1,0 +1,113 @@
+# PengVIn Steam Deck settings - RT-FAST: rt-clear with ray-traced lighting off. Faster; rooms lit only by a window go black and white.
+# Import in the PengVIn launcher: Settings -> Import and export -> Import settings.
+# The audio crackle fix is not carried by imports (PengVIn skips driver settings): run 2-Apply-Deck-Settings for it.
+settings = "pengvin"
+
+[title]
+console = "series-s"
+affinity = "split"
+
+[input]
+keyboard_mouse = false
+
+[run]
+precompile = "all"
+warm_objects = false
+swap_max = "10G"
+performance_history = true
+
+[display]
+output = "1280x800"
+fullscreen = true
+vsync = false
+frame_interval = 66.667
+frame_generation_guard = false
+upscaler = "fsr4"
+fsr4_model = "int8_rdna2"
+frame_generation = "xefg"
+upscaler_quality = "balanced"
+fsr_sharpness = 0.8
+advanced_graphics = true
+texture_detail = "half"
+load_ray_tracing = true
+ray_tracing = "custom"
+ray_traced_reflections = true
+ray_traced_lighting = false
+ray_traced_shadows = false
+radiance_cache = true
+small_objects = "fewest"
+tree_lod_distance = 1
+depth_of_field = false
+heat_haze = false
+vignette = false
+fast_shaders = true
+hdr = false
+
+[graphics]
+preset = "series_s"
+ambient_lighting_quality = "low"
+sun_shadow_quality = "low"
+global_illumination_quality = "medium"
+hair_quality = "low"
+lighting_quality = "low"
+local_shadow_quality = "low"
+mirror_quality = "low"
+particle_quality = "low"
+reflection_quality = "low"
+subsurface_scatter_quality = "low"
+tessellation = "low"
+texture_quality = "low"
+alpha_transmission = "low"
+bvh_quality = "low"
+decal_quality = "low"
+decoration_resolution_shift = 1
+deepsurface_quality = "low"
+fur_display_quality = "low"
+grass_lod = 0.25
+hair_gpu_memory_budget = "low"
+hair_simulation_quality = "low"
+lod_scale = 0.25
+texture_streaming_quality = "low"
+motion_blur = false
+particle_lighting_quality = "low"
+pom_quality = "low"
+rt_directional_shadows = "low"
+rt_local_shadows = "low"
+rt_lod_light_shadows = false
+rt_dynamic_shadows = false
+scattering_volume_quality = "low"
+shadow_alpha_shadow_quality = "low"
+shadow_alpha_tinted_shadows = false
+shadow_grass_shadows = "low"
+shadow_long_shadows = false
+shadow_particle_shadows = false
+shadow_soft_shadows = "low"
+terrain_quality = "low"
+terrain_shadow_quality = "low"
+tree_quality = "low"
+tree_tessellation_enabled = false
+imposter_quality = "low"
+vehicle_max_texture_quality = "low"
+vehicle_hd_count = 0
+volumetrics_lighting_quality = "low"
+volumetrics_raymarch_quality = "low"
+volumetrics_raymarch_resolution_unclamped = false
+water_lighting_quality = "low"
+water_reflection_res_x = 256
+water_reflection_res_y = 128
+water_reflection_ssr = false
+water_simulation_quality = "low"
+water_surface_wave_sim_quality = "low"
+water_tessellation_quality = "low"
+weapon_max_texture_quality = "low"
+timecycle_quality = "low"
+manual_mip_bias = -1.0
+vrs_enabled = true
+
+[experiments]
+recording_threads = 6
+recording_async_compute = false
+lighting_first = "off"
+linear_readback = "on"
+pager_card = "off"
+slot2_demand = "on"
