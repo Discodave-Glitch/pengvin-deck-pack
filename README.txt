@@ -20,7 +20,8 @@ EASY WAY: ONE DOUBLE-CLICK
     - ask if your game files are on this Deck. If they're on a PC, it installs LocalSend and
       shows how to send them over Wi-Fi
     - ask for your game folder (the one holding game_scarlett_master.exe)
-    - install PengVIn's nightly, locked to the build these settings were made on (0fe2fe88)
+    - install PengVIn's newest nightly (test build). If that won't install, it uses the
+      last one the settings were checked on (65fb330f)
     - install the graphics driver, FSR, frame generation and the audio fix
     - add the four presets and pick rt-clear
     - compile the shaders, so the first launch doesn't have to wait
@@ -30,6 +31,8 @@ EASY WAY: ONE DOUBLE-CLICK
   Radicle (which downloads PengVIn) may ask for a passphrase: make one up and keep it
   private. If it stops, read the message, fix it and double-click it again: it carries on.
   Any existing PengVIn settings are backed up first.
+  To update PengVIn later, close it and double-click START-HERE again. That also puts
+  the pack's own settings back, after backing up yours.
   After that, start the game from Gaming Mode, under Non-Steam.
 
 DOING IT BY HAND INSTEAD (skip this if you used the easy way)
@@ -46,7 +49,7 @@ STEP 1  Install PengVIn
   Close PengVIn, open Konsole and run:
     cd ~/Projects/PengVIn && ./install.sh --update --unstable
   It can take 15 minutes or more. If it stops with a network error, run it again.
-  This gets the newest nightly, which may be newer than the one used here (0fe2fe88).
+  This gets the newest nightly, which may be newer than the last one checked (65fb330f).
 
 STEP 2  Apply the settings
   Double-click "2-Apply-Deck-Settings" (or run 2-Apply-Deck-Settings.sh in Konsole).
@@ -76,7 +79,7 @@ FOUR PROFILES
   older FSR 3.1 until the game is restarted.
   All four output at the Deck's native 1280x800, so phone and menu text is readable.
   medium, rt-clear and rt-fast also update distant and hidden people and traffic less
-  often (fast_simulation). Stable 0.3.1 lacks that setting, so step 2 leaves it out there.
+  often (fast_simulation). Step 2 leaves it out on builds that lack it, like stable 0.3.1.
   Old names: smooth is now low. smooth40, balanced, quality, rt-medium and rt-high were removed.
 
 AUDIO PRIORITY (in the settings and Steam script)
@@ -106,8 +109,8 @@ SENDING FILES BETWEEN THE DECK AND A PC (Wi-Fi, no cable)
 
 STABLE INSTEAD OF NIGHTLY
   To go back to stable, close PengVIn, run the same command without --unstable, then run
-  step 2 again, because stable 0.3.1 refuses the fast_simulation setting. The profiles
-  were checked on nightly 0fe2fe88 and have not been run on stable.
+  step 2 again, because some stable builds refuse the fast_simulation setting. The
+  profiles were checked on nightly 65fb330f and have not been run on stable.
 
 KNOWN ISSUES
   - Interiors, car windows and headlights can glow white with ray tracing off. It takes

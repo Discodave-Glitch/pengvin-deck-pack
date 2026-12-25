@@ -1,11 +1,11 @@
 #!/usr/bin/bash
-# One go: PengVIn's nightly (the exact build below), graphics driver, presets, audio fix, shaders,
+# One go: PengVIn's newest nightly, graphics driver, presets, audio fix, shaders,
 # Steam shortcuts, then starts the game. Safe to run again: finished steps are skipped or repeated harmlessly.
 set -Euo pipefail
 cd -- "$(dirname -- "$0")"
 pack="$PWD"
 export PATH="$HOME/.radicle/bin:$HOME/.local/bin:$PATH"   # where 1-Install puts Radicle
-BUILD=0fe2fe885578eb5a2add912ba842fba935f64c1c   # nightly the presets were tuned on
+FALLBACK=65fb330fe35c8262f0f697140990d9654611d27b   # last nightly the presets were checked on, used only if the newest won't install
 PRESET=rt-clear                                  # low, medium, rt-clear or rt-fast
 project="$HOME/Projects/PengVIn"
 data="$HOME/.local/share/PengVIn"
@@ -15,7 +15,8 @@ cfg="$cfg_dir/config.toml"
 say(){ printf '\n========== %s\n' "$*"; }
 fail(){ printf '\nSTOPPED: %s\nFix that, then double-click this again. It carries on from where it got to.\n' "$*"; exit 1; }
 gui(){ command -v kdialog >/dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; }
-built(){ [[ -x "$pengvin" && "$(cat "$data/current/channel" 2>/dev/null)" == "unstable $BUILD" ]]; }
+# The installed nightly's build ID, or nothing if there isn't one.
+build_id(){ [[ ! -x "$pengvin" ]] || sed -nE 's/^unstable ([a-f0-9]{40})$/\1/p' "$data/current/channel" 2>/dev/null; }
 box(){ distrobox enter -n pengvin -- "$@"; }
 # Game files still on a PC: install and open LocalSend, then wait while they are sent over Wi-Fi.
 get_files(){
@@ -58,7 +59,7 @@ say "1 of 7  Checks"
 [[ "${XDG_CURRENT_DESKTOP:-}" != gamescope ]] || fail "Switch to Desktop Mode first."
 for c in distrobox podman git curl python3; do command -v "$c" >/dev/null || fail "$c is missing. Update SteamOS first."; done
 pgrep -f '^[^ ]*/PengVIn/[^ ]*/pengvin( |$)' >/dev/null && fail "PengVIn is running. Quit the game and its launcher first."
-if ! built; then
+if [[ ! -x "$pengvin" ]]; then
     free=$(df -Pk "$HOME" | awk 'NR==2{print int($4/1048576)}')
     (( free >= 40 )) || fail "Only ${free} GB free on the internal drive. Free up at least 40 GB."
 fi
@@ -79,8 +80,7 @@ game="${game%/}"
 echo "OK. Game folder found, ${vram} MB of graphics memory."
 
 say "2 of 7  PengVIn's source"
-if built; then echo "Not needed: the right build is already installed."
-elif [[ -f "$project/install.sh" ]]; then
+if [[ -f "$project/install.sh" ]]; then
     grep -Fxq 'rid=z2K8fticzSEZb5PF9YDFk2GHY3V3b' "$project/install.sh" \
       && grep -Fxq 'delegate=z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih' "$project/install.sh" \
       || fail "$project isn't the PengVIn project this pack expects."
@@ -90,23 +90,27 @@ else
     bash "$pack/1-Install-PengVIn.sh" --source-only || fail "PengVIn's source wasn't downloaded. The reason is in the messages above. If it mentions the network, check the Wi-Fi."
 fi
 
-say "3 of 7  PengVIn nightly ${BUILD:0:8}"
-if built; then echo "Already installed."
-else
-    ok=0
-    for try in 1 2 3; do
-        code=0; tip=$(cd "$project" && bash ./install.sh --check --refresh --unstable | tail -1) || code=$?
-        if (( code == 0 )); then
-            # --restore only accepts builds older than the newest one.
-            pin=(); [[ "$tip" == "$BUILD" ]] || pin=("--restore=$BUILD")
-            (cd "$project" && bash ./install.sh --update --unstable "${pin[@]}") || code=$?
-        fi
-        if built; then ok=1; break; fi
-        (( code == 20 )) || break
-        echo "Network trouble, attempt $try of 3."; sleep 10
-    done
-    (( ok )) || fail "The nightly didn't install (code $code). See the messages above."
+say "3 of 7  Newest PengVIn nightly"
+nightly(){ (cd "$project" && bash ./install.sh "$@"); }
+code=0
+for try in 1 2 3; do
+    code=0; tip=$(nightly --check --refresh --unstable | tail -1) || code=$?
+    if (( code == 0 )); then
+        [[ "$(build_id)" != "$tip" ]] || break
+        echo "Installing build ${tip:0:8}."
+        nightly --update --unstable || code=$?
+    fi
+    (( code == 20 )) || break
+    echo "Network trouble, attempt $try of 3."; sleep 10
+done
+if (( code )) && [[ -n "$(build_id)" ]]; then
+    echo "Couldn't get the newest build (code $code), so the one already installed stays."
+elif (( code && code != 20 )) && [[ "${tip:-}" != "$FALLBACK" ]]; then
+    echo "The newest build didn't install (code $code). Trying the last one this pack was checked on, ${FALLBACK:0:8}."
+    code=0; nightly --update --unstable "--restore=$FALLBACK" || code=$?
 fi
+[[ -n "$(build_id)" ]] || fail "The nightly didn't install (code $code). See the messages above."
+echo "Installed: nightly $(build_id | cut -c1-8)."
 box "$pengvin" --version || fail "The installed build doesn't start."
 
 say "4 of 7  Graphics driver, FSR and frame generation"
