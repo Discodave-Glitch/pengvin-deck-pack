@@ -96,7 +96,8 @@ audio_on=0; grep -q '^PULSE_SERVER = ' "$cfg" && audio_on=1
 for prof in default low medium rt-clear rt-fast; do
     # </dev/null: under timeout, distrobox would freeze waiting for the terminal.
     out=$(timeout 180 distrobox enter -n pengvin -- "$pengvin" run --config "$cfg" --profile "$prof" --dry-run 2>&1 </dev/null | sed 's/\x1b\[[0-9;]*m//g') && rc=0 || rc=$?
-    bad=$(grep -E ' (WARN|ERROR) |^error|Choose FSR' <<<"$out" | head -10)
+    # A setting that newer builds have dropped or renamed is only a note: PengVIn carries on without it.
+    bad=$(grep -E ' (WARN|ERROR) |^error|Choose FSR' <<<"$out" | grep -v ' WARN pengvin::settings::retired: ' | head -10)
     if (( audio_on )) && ! grep -q '^ *PULSE_SERVER=/nonexistent' <<<"$out"; then bad+=$'\n'"audio fix not applied"; fi
     if [[ -n "$bad" ]] || ! grep -q 'display.upscaler = ' <<<"$out"; then
         echo "Profile $prof:"; echo "$bad"
