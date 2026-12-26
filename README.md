@@ -59,11 +59,11 @@ Open **PengVIn Launcher** to change preset, then close it before you play.
 | Preset | Best for |
 |---|---|
 | `rt-clear` (default) | Best picture: missions, cutscenes and indoors |
-| `rt-fast` | Driving. Rooms lit only by a window can go black and white |
+| `rt-fast` | Turns off ray-traced lighting. It wasn't any faster in our test, and rooms lit only by a window can go black and white |
 | `medium` | Better textures than low. Indoors can glow white |
 | `low` | Lightest graphics. Indoors can glow white |
 
-The pack always installs PengVIn's newest nightly (test build). To update later, close PengVIn and double-click START-HERE again. That also puts the pack's own settings back, after backing up yours.
+The pack always installs PengVIn's newest nightly (test build). You can update later from inside PengVIn Launcher, which keeps your own settings. Or close PengVIn and double-click START-HERE again, which also puts the pack's settings back after backing up yours.
 
 The settings aim for 15 real frames per second, shown as 30 with frame generation. Busy parts of the city can dip below that. They were tuned on an LCD Steam Deck with 16 GB of memory.
 
