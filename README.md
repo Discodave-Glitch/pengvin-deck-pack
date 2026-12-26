@@ -30,6 +30,17 @@ After that, play from Gaming Mode: **Library → Non-Steam → Grand Theft Auto 
 
 Choose **No, they're on my PC**. The pack installs [LocalSend](https://localsend.org) on the Deck and shows you the steps. On the PC, install the LocalSend program, not the web version, and send the whole folder over the same Wi-Fi.
 
+## Legion Go and Steam Machine: install only
+
+The pack has also been used to install PengVIn on a Legion Go and a Steam Machine. START-HERE puts on settings made for the Steam Deck (1280x800, low graphics, 15 real frames per second), so on a faster machine you may prefer to install PengVIn by itself and choose your own:
+
+1. Do steps 1 to 3 above. You can skip the 4 GB graphics memory step.
+2. Open the **pack-files** folder and double-click **1-Install-PengVIn**.
+3. When it's done, open PengVIn, choose your game folder and install anything it says is missing.
+4. Pick your own resolution and graphics settings.
+
+This doesn't add the Deck settings, the audio crackle fix or the Steam shortcuts, and it installs PengVIn's normal version instead of the nightly. Don't run START-HERE or 2-Apply-Deck-Settings afterwards unless you want the Deck settings.
+
 ## Presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
