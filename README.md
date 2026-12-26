@@ -1,3 +1,5 @@
+![PengVIn Packs: free setup for Steam Deck and Ubuntu. Unofficial, fan-made.](images/banner.png)
+
 # PengVIn Deck Pack
 
 Sets up [PengVIn](#credits) on a Steam Deck with one double-click: the program, its graphics driver, tuned settings, an audio crackle fix and the Gaming Mode shortcuts.
