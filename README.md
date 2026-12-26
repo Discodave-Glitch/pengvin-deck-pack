@@ -30,13 +30,24 @@ After that, play from Gaming Mode: **Library → Non-Steam → Grand Theft Auto 
 
 Choose **No, they're on my PC**. The pack installs [LocalSend](https://localsend.org) on the Deck and shows you the steps. On the PC, install the LocalSend program, not the web version, and send the whole folder over the same Wi-Fi.
 
+### Only want the file transfer?
+
+You don't need the pack for this. It uses LocalSend, a free app you can install yourself on a Steam Deck, Legion Go or Steam Machine:
+
+1. In Desktop Mode, open **Discover** (the app store), search for **LocalSend** and install it.
+2. On the PC, install the Windows program from [localsend.org](https://localsend.org), not the web version, which may not send whole folders.
+3. Put both on the same Wi-Fi and open LocalSend on both.
+4. On the PC, press **Send**, pick **Folder** and choose your game folder.
+5. Click your device's name, then press **Accept** on the device. The files go into Downloads.
+6. Move the folder to where you want to keep it before you choose it in the pack or PengVIn. The game may not start if you move it later.
+
 ## Legion Go and Steam Machine: install only
 
 The pack has also been used to install PengVIn on a Legion Go and a Steam Machine. START-HERE puts on settings made for the Steam Deck (1280x800, low graphics, 15 real frames per second), so on a faster machine you may prefer to install PengVIn by itself and choose your own:
 
 1. Do steps 1 to 3 above. You can skip the 4 GB graphics memory step.
 2. Open the **pack-files** folder and double-click **1-Install-PengVIn**.
-3. When it's done, open PengVIn, choose your game folder and install anything it says is missing.
+3. When it's done, open PengVIn, choose your game folder and install anything it says is missing. Game still on a PC? See [Only want the file transfer?](#only-want-the-file-transfer)
 4. Pick your own resolution and graphics settings.
 
 This doesn't add the Deck settings, the audio crackle fix or the Steam shortcuts, and it installs PengVIn's normal version instead of the nightly. Don't run START-HERE or 2-Apply-Deck-Settings afterwards unless you want the Deck settings.
