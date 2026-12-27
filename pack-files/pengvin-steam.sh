@@ -1,13 +1,10 @@
-#!/bin/bash
-# Start PengVIn from Steam through its distrobox (the binary needs the container's newer glibc).
-# Profile for Steam launches: the one picked in the PengVIn launcher. Steam's "--config" launch would
-# otherwise ignore that pick, so this script passes it on as --profile. An override, if wanted:
-# put a profile name in ~/.config/PengVIn/steam-profile. A --profile in Steam's launch options wins over both.
+#!/usr/bin/bash
+# Start PengVIn from Steam or the desktop, with the profile picked in the PengVIn launcher.
+# To force one, put its name in ~/.config/PengVIn/steam-profile.
 unset LD_PRELOAD LD_LIBRARY_PATH
-# Allow PengVIn to run the game above normal priority (the Deck permits it; the soft limit starts at 0),
-# so frame drops do not starve the game's audio. Harmless if the hard limit is lower.
-ulimit -Se "$(ulimit -He)" 2>/dev/null || true
 args=("$@")
+# Allow PengVIn to run the game above normal priority, so frame drops do not starve the audio. Harmless if refused.
+ulimit -Se "$(ulimit -He)" 2>/dev/null || true
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/PengVIn"
 if [[ "${args[0]:-}" == run && " ${args[*]} " != *" --profile "* && " ${args[*]} " != *" -p "* ]]; then
     name=""
@@ -17,5 +14,7 @@ if [[ "${args[0]:-}" == run && " ${args[*]} " != *" --profile "* && " ${args[*]}
     fi
     [[ -n "$name" ]] && args=(run --profile "$name" "${args[@]:1}")
 fi
-exec /usr/bin/distrobox enter -n pengvin -- "$HOME/.local/share/PengVIn/current/pengvin" "${args[@]}" \
-  >>"$HOME/.local/share/PengVIn/steam-launch.log" 2>&1
+data="$HOME/.local/share/PengVIn"; cmd=("$data/current/pengvin")
+# SteamOS and Bazzite types build it in a Distrobox, so it has to run there too.
+if [[ $(. "${PACK_TEST_SYS:-}/etc/os-release"; echo "${ID:-}") == steamos || -e ${PACK_TEST_SYS:-}/run/ostree-booted ]]; then cmd=("$(command -v distrobox || echo /usr/bin/distrobox)" enter -n pengvin -- "${cmd[@]}"); fi
+exec "${cmd[@]}" "${args[@]}" >>"$data/steam-launch.log" 2>&1

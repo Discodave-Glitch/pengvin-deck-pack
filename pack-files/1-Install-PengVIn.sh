@@ -21,6 +21,7 @@ finish(){
     fi
 }
 trap finish EXIT
+. "$root/radicle-wait.sh"
 step(){ stage="$1";printf '\n[%s] %s\n' "$(date +%T)" "$stage"; }
 rid=rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b
 delegate=z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih
@@ -68,11 +69,11 @@ rad --version
 step "Checking Radicle identity"
 if [[ ! -f "$RAD_HOME/keys/radicle.pub" ]];then
     echo "Follow Radicle's passphrase prompts here. Never send your passphrase in chat."
-    rad auth --alias pengvin-deck 9>&- >/dev/tty 2>&1
+    rad auth --alias pengvin-deck 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1
 fi
 step "Starting Radicle node"
 if ! rad node status --only nid >/dev/null 2>&1;then
-    rad node start 9>&- >/dev/tty 2>&1 || rad node status --only nid >/dev/null
+    rad node start 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1 || rad node status --only nid >/dev/null
 fi
 if [[ ! -e "$project" ]];then
     step "Finding PengVIn peers and waiting for the connection"
@@ -94,23 +95,33 @@ if [[ ! -e "$project" ]];then
         return 1
     }
     ready_dir=
+    # Already downloaded before: use that copy. The next step brings it up to date.
+    if [[ -d "$RAD_HOME/storage/${rid#rad:}" ]];then
+        echo "Radicle already has PengVIn. Using that copy."
+        local_dir=$(mktemp -d "$root/clone.XXXXXXXX")
+        if (cd "$local_dir" && timeout 120 rad checkout --no-confirm "$rid" 9>&-) && git -C "$local_dir/PengVIn" rev-parse -q --verify HEAD >/dev/null && [[ -f "$local_dir/PengVIn/install.sh" ]];then ready_dir="$local_dir"
+        else echo "That copy isn't complete. Downloading it instead.";rm -rf -- "$local_dir";fi
+    fi
     # Prefer explicit project peers before spending time on general discovery.
     dedicated=z6MkoD4tKh4U8QKLQi5c91QMrAPJNVKsXEmfXEWHnZN5YenP@hkm0b4ywrts.sn.mynetname.net:8776
-    for peer in "$dedicated" "${peers[0]}" "${peers[1]}";do
-        echo "Trying direct project fetch from ${peer#*@}"
-        if timeout 25s rad node connect --timeout 15s "$peer";then
-            sleep 6
-            if fetch_project --seed "${peer%@*}";then break;fi
-        fi
-    done
-    if [[ -z "$ready_dir" ]];then
+    for round in 1 2;do
+        [[ -z "$ready_dir" ]] || break
+        ((round == 1)) || echo "Trying again."
+        radicle_settle || true
+        for peer in "$dedicated" "${peers[0]}" "${peers[1]}";do
+            echo "Trying direct project fetch from ${peer#*@}"
+            if timeout 40s rad node connect --timeout 30s "$peer";then
+                sleep 6
+                if fetch_project --seed "${peer%@*}";then break 2;fi
+            fi
+        done
         for peer in "${peers[@]:2}"; do
-            timeout 20s rad node connect --timeout 10s "$peer" || true
+            timeout 30s rad node connect --timeout 20s "$peer" || true
         done
         echo "Allowing peer discovery to settle."
         sleep 20
         fetch_project || true
-    fi
+    done
     if [[ -z "$ready_dir" ]];then
         echo "No source obtained. Checking reachability of the project host."
         curl --proto '=https' -sS --max-time 12 -o /dev/null -w 'Iris HTTPS returned %{http_code}\n' "https://iris.radicle.network/api/v1/projects/$rid" || true

@@ -1,97 +1,94 @@
-![PengVIn Packs: free setup for Steam Deck and Ubuntu. Unofficial, fan-made.](images/banner.png)
+![PengVIn Packs: free setup for Steam Deck and Linux. Unofficial, fan-made.](images/banner.png)
 
-# PengVIn Deck Pack
+# PengVIn Setup
 
-Sets up [PengVIn](#credits) on a Steam Deck with one double-click: the program, its graphics driver, tuned settings, an audio crackle fix and the Gaming Mode shortcuts.
+One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Legion Go or Linux PC. A window walks you through it and finishes with two apps, the game and PengVIn Launcher, on your desktop and in Steam with their pictures.
 
 > **Unofficial fan-made pack. No game files are included.** You need your own legally obtained copy of the game. See [No affiliation](#no-affiliation).
 
+![The first page of the setup window, where you pick your device](images/setup.png)
+
+## What's been tested
+
+| Device | Settings it gets | Tested? |
+|---|---|---|
+| **Steam Deck** | Tuned for the Deck, with an audio crackle fix | Yes, on an LCD Deck |
+| **Steam Machine, Legion Go** | PengVIn's own | An earlier version of this pack was used to install on both. This window is new there |
+| **Linux PC, AMD graphics** | To suit your graphics card | New, not tested on a real PC yet |
+| **Linux PC, NVIDIA graphics** | PengVIn's own | **Early testing. Not tested by us. It can freeze or restart your PC, so expect problems** |
+
+On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of Linux. It isn't for Windows or Android.
+
 ## Before you start
 
-- **Power and internet:** plug the Deck in and connect to Wi-Fi.
-- **Graphics memory at 4 GB:** power the Deck off, hold **Volume Up** and press **Power**, then go to Setup Utility → Advanced → UMA Frame Buffer Size → **4G** → Save & Exit.
-- **Free space:** 40 GB on the internal drive, plus room for your game folder.
-- **Steam:** signed in on the Deck at least once.
+- **Power and internet:** plug in and connect to Wi-Fi.
+- **Free space:** 40 GB on the drive with your home folder, plus room for your game folder.
+- **Steam:** installed and signed in at least once. Without it you still get the desktop shortcuts.
+- **Steam Deck only, graphics memory at 4 GB:** power the Deck off, hold **Volume Up** and press **Power**, then go to Setup Utility → Advanced → UMA Frame Buffer Size → **4G** → Save & Exit. The window checks this and shows you how.
 
 ## Install
 
-1. Hold the power button and choose **Switch to Desktop**.
+1. On a Deck, Steam Machine or Legion Go, hold the power button and choose **Switch to Desktop**.
 2. Open the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest) and download **Source code (zip)**, under Assets.
 3. Right-click the zip and extract it. Don't run it from inside the zip.
-4. Open the folder, double-click **START-HERE** and press **Launch**.
-5. Say whether your game files are already on the Deck, then pick your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
-6. If it asks for a Radicle passphrase, make one up and keep it private. Radicle is what downloads PengVIn.
-7. Leave the window open. Allow 30 minutes or more, because PengVIn and its driver are built on your Deck.
-8. Press **Yes** when it asks to restart Steam.
+4. Open the folder and double-click **START-HERE**. Choose **Launch**, **Execute** or **Continue** if it asks. On Ubuntu, right-click it and choose **Allow Launching** first.
+5. Pick your device, then your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
+6. Make up a Radicle passphrase and keep it private. Radicle is what downloads PengVIn.
+7. Close games and web browsers, and leave the window open. Allow 30 minutes or more, because PengVIn is built on your own device. On a PC it may ask for your password to install build tools.
+8. Press **Restart Steam** when it asks.
 
-It's finished when it says **All done**. It then starts the game.
-
-After that, play from Gaming Mode: **Library → Non-Steam → Grand Theft Auto VI**.
+When it says **All done**, press Play, or play from Gaming Mode: **Library → Non-Steam → The game**.
 
 ### Game files on a PC?
 
-Choose **No, they're on my PC**. The pack installs [LocalSend](https://localsend.org) on the Deck and shows you the steps. On the PC, install the LocalSend program, not the web version, and send the whole folder over the same Wi-Fi.
+Choose that in the window. It installs and opens [LocalSend](https://localsend.org) and shows you each step. On the PC, use the LocalSend program, not the web version, and send the whole folder over the same Wi-Fi. When it arrives, the window moves it to your Games folder.
 
-### Only want the file transfer?
+### SD card or external drive?
 
-You don't need the pack for this. It uses LocalSend, a free app you can install yourself on a Steam Deck, Legion Go or Steam Machine:
+That works, as long as it's plugged in whenever you play. The window explains it. Don't move the game folder afterwards.
 
-1. In Desktop Mode, open **Discover** (the app store), search for **LocalSend** and install it.
-2. On the PC, install the Windows program from [localsend.org](https://localsend.org), not the web version, which may not send whole folders.
-3. Put both on the same Wi-Fi and open LocalSend on both.
-4. On the PC, press **Send**, pick **Folder** and choose your game folder.
-5. Click your device's name, then press **Accept** on the device. The files go into Downloads.
-6. Move the folder to where you want to keep it before you choose it in the pack or PengVIn. The game may not start if you move it later.
+## Open it again any time
 
-## Legion Go and Steam Machine: install only
+Double-click **START-HERE** again to:
 
-The pack has also been used to install PengVIn on a Legion Go and a Steam Machine. START-HERE puts on settings made for the Steam Deck (1280x800, low graphics, 15 real frames per second), so on a faster machine you may prefer to install PengVIn by itself and choose your own:
+- **Update** PengVIn and keep your own settings
+- **Fix a problem** or put the shortcuts and pictures back
+- **Set up again** from the start. Your old settings are backed up first
 
-1. Do steps 1 to 3 above. You can skip the 4 GB graphics memory step.
-2. Open the **pack-files** folder and double-click **1-Install-PengVIn**.
-3. When it's done, open PengVIn, choose your game folder and install anything it says is missing. Game still on a PC? See [Only want the file transfer?](#only-want-the-file-transfer)
-4. Pick your own resolution and graphics settings.
-
-This doesn't add the Deck settings, the audio crackle fix or the Steam shortcuts, and it installs PengVIn's normal version instead of the nightly. Don't run START-HERE or 2-Apply-Deck-Settings afterwards unless you want the Deck settings.
-
-## Presets
+## Steam Deck presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
 
 | Preset | Best for |
 |---|---|
-| `rt-clear` (default) | Best picture: missions, cutscenes and indoors |
-| `rt-fast` | Turns off ray-traced lighting. It wasn't any faster in our test, and rooms lit only by a window can go black and white |
-| `medium` | Better textures than low. Indoors can glow white |
-| `low` | Lightest graphics. Indoors can glow white |
+| `recommended` (default) | Start here. Our pick after the most driving |
+| `alternative` | Try this if the picture looks wrong on recommended |
+| `basic` | Lightest graphics. Indoors can glow white |
 
-The pack always installs PengVIn's newest nightly (test build). You can update later from inside PengVIn Launcher, which keeps your own settings. Or close PengVIn and double-click START-HERE again, which also puts the pack's settings back after backing up yours.
+Used an older version of this pack? `rt-clear` is now `recommended` and `low` is now `basic`. `medium` and `rt-fast` are gone. **Update** leaves your old presets alone. **Set up again** switches you to the new ones and carries over your play time and achievements.
 
-The settings aim for 15 real frames per second, shown as 30 with frame generation. Busy parts of the city can dip below that. They were tuned on an LCD Steam Deck with 16 GB of memory.
+They aim for 15 real frames per second, shown as 30 with frame generation. Busy parts of the city can dip below that.
 
 ## If something goes wrong
 
-- **It says STOPPED:** read the message above it, fix that, then double-click START-HERE again. Finished steps are skipped or safely repeated.
-- **There's a line starting `problem`:** that's the reason PengVIn gave. It's often a missing or damaged game file.
-- **PengVIn says "Couldn't check for updates. Start Radicle":** close it and double-click START-HERE again, which starts Radicle and updates PengVIn, but also puts the pack's settings back. To keep your own settings, open Konsole in Desktop Mode, run the line below, enter the passphrase you made up when you installed it, then press **Try again** in PengVIn.
-  ```
-  PATH="$HOME/.radicle/bin:$PATH" rad node start
-  ```
-- **No sound from a DualSense controller's speaker:** the pack's crackling fix turns it off. To get it back, close PengVIn, open `/home/deck/.config/PengVIn/config.toml` in Desktop Mode, delete the line `PULSE_SERVER = "/nonexistent"`, save, and start PengVIn again. If crackling comes back, put the line back. Running START-HERE again also puts it back.
-- **The Deck doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
-- **The game won't start after you moved its folder:** move it back to where it was when you ran START-HERE.
-- **The picture looks worse after changing Upscaler Quality in the game's PengVIn menu:** restart the game.
+The window says what happened and what to do. Press **Try again** once you've fixed it, and it carries on from there.
 
-More detail is in [README.txt](README.txt).
+- **Still stuck:** press **Report a problem**. It saves a log on your desktop and opens a report here for you to check and post. It takes out your username and other personal details, but read it before you post it.
+- **It stops while downloading PengVIn:** the servers may be busy. Wait a few minutes and try again.
+- **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
+- **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
+- **No sound from a DualSense controller's speaker on a Deck:** choose **Set up again** and tick the DualSense box.
+- **Your device doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
+- **The game won't start after you moved its folder:** move it back, or open START-HERE and pick it again.
 
-## What it changes on your Deck
+## What it changes
 
-- Installs Radicle, the newest PengVIn nightly, and a Distrobox container called `pengvin`, all in your home folder
+- Installs Radicle and PengVIn's newest nightly (test build) in your home folder. SteamOS and Bazzite types also get a Distrobox container called `pengvin`. Other PCs get the build tools PengVIn needs, installed with your password
 - Writes PengVIn's settings, after backing up any you already have
-- Adds two Steam shortcuts, after backing up your shortcut list
+- Adds two Steam shortcuts, after backing up your shortcut list, plus desktop and menu shortcuts. The game's pictures are downloaded from SteamGridDB. Pictures you picked yourself are left alone
 - Installs LocalSend, only if you say your files are on a PC
 
-Radicle is peer-to-peer, so while it's running your Deck may share PengVIn's public source code with others.
+Radicle is peer-to-peer, so while it's running your device may share PengVIn's public source code with others.
 
 ## No affiliation
 
@@ -106,3 +103,5 @@ This is an unofficial, fan-made project. It is not affiliated with, endorsed by,
 ## Credits
 
 PengVIn, Radicle, Mesa, Distrobox and LocalSend are the work of their own developers, under their own licences. This pack only downloads them and sets them up.
+
+The PengVIn Launcher pictures in `pack-files/launcher-art` are made from PengVIn's own artwork, which is under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html). The game's pictures aren't in this pack. They're downloaded from [SteamGridDB](https://www.steamgriddb.com), where nativecoruscant, mipai, Howard_stevenson, r_dsgnd and apfelspeier shared them, and they belong to their owners.

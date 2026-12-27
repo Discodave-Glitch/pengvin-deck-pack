@@ -1,0 +1,38 @@
+# PengVIn settings for Ubuntu PCs with an AMD RX 6000 card or newer. TEST VERSION: not yet tried in the game.
+# Anything not listed here is left at PengVIn's own default.
+
+[run]
+precompile = "all"
+performance_history = true
+
+[display]
+fullscreen = true
+upscaler = "fsr4"
+upscaler_quality = "balanced"
+
+[graphics]
+preset = "series_x"
+
+# ---- Profiles: pick one in the PengVIn launcher ----
+
+# PERFORMANCE: for cards with less than 10 GB, or for more frames per second.
+[profile.performance.title]
+console = "series-s"
+
+[profile.performance.display]
+upscaler_quality = "performance"
+ray_tracing = "custom"
+ray_traced_lighting = true
+ray_traced_reflections = true
+ray_traced_shadows = false
+
+[profile.performance.graphics]
+preset = "series_s"
+
+# BALANCED: Series X graphics.
+[profile.balanced.display]
+upscaler_quality = "balanced"
+
+# QUALITY: Series X graphics with a sharper picture. For the fastest cards.
+[profile.quality.display]
+upscaler_quality = "quality"

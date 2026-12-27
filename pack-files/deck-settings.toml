@@ -116,36 +116,12 @@ PIPEWIRE_ALSA = "{ alsa.buffer-bytes=19200 alsa.period-bytes=3840 }"
 # ---- Profiles (Steam: name in ~/.config/PengVIn/steam-profile; launcher: pick it there) ----
 # Each profile is applied over everything above, so the audio fix and the rest of the base apply to all of them.
 
-# LOW: lightest graphics (low textures, short draw distance). No ray tracing, so interiors glow white.
-[profile.low.display]
-small_objects = "fewest"
-
-[profile.low.graphics]
-texture_quality = "low"
-vehicle_max_texture_quality = "low"
-lod_scale = 0.25
-grass_lod = 0.25
-
-# MEDIUM: low with medium textures, plus fast_simulation (distant and hidden people, traffic and sound
-# update less often) to ease the processor. No ray tracing, so interiors glow white.
-[profile.medium.title]
-fast_simulation = true
-
-[profile.medium.display]
-small_objects = "fewest"
-
-[profile.medium.graphics]
-texture_quality = "medium"
-vehicle_max_texture_quality = "medium"
-lod_scale = 0.25
-grass_lod = 0.25
-
-# RT-CLEAR: best picture, for missions, cutscenes and interiors. Ray-traced lighting and reflections.
+# RECOMMENDED: our pick after the most driving. Ray-traced lighting and reflections.
 # global_illumination_quality must stay above low for the lighting.
-[profile.rt-clear.title]
+[profile.recommended.title]
 fast_simulation = true
 
-[profile.rt-clear.display]
+[profile.recommended.display]
 upscaler_quality = "balanced"
 radiance_cache = true
 small_objects = "fewest"
@@ -156,7 +132,7 @@ ray_traced_reflections = true
 ray_traced_shadows = false
 fsr_sharpness = 0.8
 
-[profile.rt-clear.graphics]
+[profile.recommended.graphics]
 shadow_soft_shadows = "low"
 global_illumination_quality = "medium"
 texture_quality = "low"
@@ -164,24 +140,36 @@ vehicle_max_texture_quality = "low"
 lod_scale = 0.25
 grass_lod = 0.25
 
-# RT-FAST: rt-clear with ray-traced lighting off. No faster in our test; rooms lit only by a window can go black and white.
-[profile.rt-fast.title]
+# ALTERNATIVE: the same with the lighter FSR 4 model. Try it if the picture looks wrong on recommended.
+# global_illumination_quality must stay above low for the lighting.
+[profile.alternative.title]
 fast_simulation = true
 
-[profile.rt-fast.display]
+[profile.alternative.display]
 upscaler_quality = "balanced"
+fsr4_model = "lite"
 radiance_cache = true
 small_objects = "fewest"
 load_ray_tracing = true
 ray_tracing = "custom"
-ray_traced_lighting = false
+ray_traced_lighting = true
 ray_traced_reflections = true
 ray_traced_shadows = false
 fsr_sharpness = 0.8
 
-[profile.rt-fast.graphics]
+[profile.alternative.graphics]
 shadow_soft_shadows = "low"
 global_illumination_quality = "medium"
+texture_quality = "low"
+vehicle_max_texture_quality = "low"
+lod_scale = 0.25
+grass_lod = 0.25
+
+# BASIC: lightest graphics (low textures, short draw distance). No ray tracing, so interiors glow white.
+[profile.basic.display]
+small_objects = "fewest"
+
+[profile.basic.graphics]
 texture_quality = "low"
 vehicle_max_texture_quality = "low"
 lod_scale = 0.25
