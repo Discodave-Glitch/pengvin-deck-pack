@@ -9,7 +9,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 HERE = Path(__file__).resolve().parent; HOME = Path.home()
 CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "PengVIn"
 ISSUES = "https://github.com/Discodave-Glitch/pengvin-deck-pack/issues/new"
-PENGVIN = HOME / ".local/share/PengVIn/current/pengvin"; SAVED = CFG / "pack.json"
+PENGVIN = HOME / ".local/share/PengVIn/current/pengvin"; SAVED = CFG / "pack.json"; UNFINISHED = HERE / "logs/unfinished"
 NAMES = {"deck": "Steam Deck", "machine": "Steam Machine", "legion": "Legion Go", "pc": "Linux PC"}
 STEPS = ["Check", "Get PengVIn", "Build", "Graphics", "Settings", "Shaders", "Shortcuts"]
 SAY = [("Checking everything", "Making sure it's all ready."), ("Getting PengVIn", "Downloading the tools and the newest version."),
@@ -73,10 +73,10 @@ COUNT = re.compile(r"^\s*(?:Building \[.*?\] |[\w. -]+: building |shaders: )(\d+
 DRIVER_LOG = Path.home() / ".local/share/PengVIn/deps/mesa.log"
 def driver_part(age):   # the driver's own log counts "[218/874]"; only read one written since this install began
     try:
-        if time.time() - DRIVER_LOG.stat().st_mtime > age: return 0
+        if time.time() - DRIVER_LOG.stat().st_mtime > age: return None
         with open(DRIVER_LOG, "rb") as f: f.seek(max(0, DRIVER_LOG.stat().st_size - 65536)); m = re.findall(rb"^\[(\d+)/(\d+)\]", f.read(), re.M)
-        return int(m[-1][0]) / int(m[-1][1]) if m else 0
-    except (OSError, ZeroDivisionError): return 0
+        return (int(m[-1][0]), int(m[-1][1])) if m and int(m[-1][1]) else None
+    except OSError: return None
 def cpu_time():   # how long all the processor cores have been busy, in core-seconds
     try: v = [int(x) for x in open("/proc/stat").readline().split()[1:9]]
     except (OSError, ValueError): return 0
@@ -184,7 +184,8 @@ class App:
         return g[1] if g and (Path(g[1]) / "game_scarlett_master.exe").is_file() else ""
 
     def start(self):
-        if PENGVIN.exists() and self.saved.get("done"): return self.menu()
+        # Installed by an older pack, or without one? Show the same choices, unless it's this pack's own first install that stopped part way.
+        if PENGVIN.exists() and (self.saved.get("done") or (self.game_in_config() and not UNFINISHED.exists())): return self.menu()
         self.device()
     def menu(self):
         def go(**o): self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config(), **o}; self.check_device()
@@ -347,7 +348,7 @@ class App:
                 elif k == "DONE": self.finished = True
             else:
                 m = COUNT.match(l)
-                if m and int(m[2]) and not self.last[0]: self.counted(int(m[1]) / int(m[2]))
+                if m and int(m[2]) and not self.last[0]: self.counted(int(m[1]), int(m[2]))
                 if m and self.log and COUNT.match(self.log[-1]): self.log[-1] = l
                 else: self.log.append(l)
         del self.log[:-3000]
@@ -373,34 +374,39 @@ class App:
                           "not-updated": ("PengVIn wasn't updated", "Stop", "Carry on"), "nogpu": ("No supported graphics card", "Stop", "Carry on anyway")}.get(code, ("One question", "No", "Yes"))
         self.text = None; go = self.page(title, esc(text), None, [(no, lambda: say(False))], [(yes, lambda: say(True))])[-1]
         go.set_sensitive(False); GLib.timeout_add(1000, lambda: go.set_sensitive(True))   # it's where Show details was, so ignore a late click
-    def install(self): self.part = self.x = 0.0; self.now = 0; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
+    def install(self):
+        if not PENGVIN.exists():
+            try: UNFINISHED.parent.mkdir(exist_ok=True); UNFINISHED.touch()
+            except OSError: pass
+        self.part = self.x = 0.0; self.now = 0; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
     def at(self, n):
-        if n != getattr(self, "now", 0): self.part = 0.0
+        if n != getattr(self, "now", 0): self.part, self.parts = 0.0, ""
         self.now = n; [d.get_style_context().remove_class(c) for d in self.dots for c in ("ok", "num", "todo")]
         for i, d in enumerate(self.dots, 1): d.set_text("✓" if i < n else str(i)); d.get_style_context().add_class("ok" if i < n else "num" if i == n else "todo")
-        self.sub.set_text(SAY[n - 1][1]); self.count.set_text(f"Step {n} of 7"); self.counted(self.part)
+        self.sub.set_text(SAY[n - 1][1]); self.count.set_text(f"Step {n} of 7"); self.counted()
         if n == 3 and not self.part: self.sail = .3   # it creeps along until there's a count
         self.alive()
-    def counted(self, part):
+    def counted(self, some=0, total=1):
         """How far through this step it is. Some steps count more than once, so it never goes backwards, and only the next step means finished."""
-        self.part = max(self.part, min(part, .99)); n = self.now; a, b = SAIL[n - 1:n + 1]; self.sail = a + (b - a) * self.part
+        part = min(some / total, .99); n = self.now
+        if part and part >= self.part: self.parts = f"Step {n} of 7, part {some:,} of {total:,}."
+        self.part = max(self.part, part); a, b = SAIL[n - 1:n + 1]; self.sail = a + (b - a) * self.part
         self.title.set_text(SAY[n - 1][0] + (f"  {self.part * 100:.0f}%" if self.part else "")); self.bar.set_fraction(self.part); self.bar.set_opacity(1 if self.part else 0)
     def alive(self):
         """Says it's fine only while the machine is busy or something was heard lately."""
         if not self.proc or self.last[0] or self.sail is None or self.arriving: return True
         now, cpu = time.monotonic(), cpu_time(); then, was = self.beat; self.beat = (now, cpu)
         if (cpu - was) / max(now - then, .1) > .6: self.heard = now
-        if self.now == 4 and (part := driver_part(now - self.began)): self.counted(part)
+        if self.now == 4 and (part := driver_part(now - self.began)): self.counted(*part)
         mins = int((now - self.began) / 60); quiet = now - self.heard; so_far = f"{mins} minute{'s' * (mins != 1)} so far." if mins else ""
         if quiet > 300: say = "It's gone quiet. Check the internet connection, or press <b>Show details</b> to see where it is."
-        elif self.now == 3 and self.part > .8: say = f"Still working, everything's fine. The last few parts take the longest. {so_far}"
-        elif self.now in (3, 4, 6): say = f"Still working, everything's fine. It can stay on one number for a few minutes. {so_far}"
+        elif self.now in (3, 4) and self.part: say = f"Still working, everything's fine. {so_far}\n{self.parts} {'The biggest parts of this step come last.' if self.now == 3 else 'It can stay on one number for a few minutes.'}"
         else: say = f"Still working, everything's fine. {so_far}"
         self.word.set_markup(say); return True
     def progress(self, n):
         self.dots = [dot("", "todo") for _ in STEPS]; line = box(False, 6); line.set_homogeneous(True)
         for d, s in zip(self.dots, STEPS): d.set_halign(Gtk.Align.CENTER); line.pack_start(box(True, 7, d, label(s, "small", False, .5)), True, True, 0)
-        c = box(); c.get_style_context().add_class("card"); c.pack_start(line, False, False, 0); self.bar = Gtk.ProgressBar(); self.word = label("Starting.", "small", True, .5); c.pack_start(self.bar, False, False, 0); c.pack_start(self.word, False, False, 0); c.set_spacing(10); view = Gtk.TextView(editable=False, cursor_visible=False, left_margin=12, top_margin=8)
+        c = box(); c.get_style_context().add_class("card"); c.pack_start(line, False, False, 0); self.bar = Gtk.ProgressBar(); self.word = label("Starting.", "small", True, .5); self.word.set_justify(Gtk.Justification.CENTER); c.pack_start(self.bar, False, False, 0); c.pack_start(self.word, False, False, 0); c.set_spacing(10); view = Gtk.TextView(editable=False, cursor_visible=False, left_margin=12, top_margin=8)
         self.text = view.get_buffer(); self.text.set_text("\n".join(self.log[-300:])); scroll = Gtk.ScrolledWindow(); scroll.add(view); scroll.set_no_show_all(True); view.show()
         view.connect("size-allocate", lambda *_: scroll.get_vadjustment().set_value(scroll.get_vadjustment().get_upper()))
         content = box(True, 14); content.pack_start(c, False, False, 0); content.pack_end(scroll, False, False, 0); scroll.set_size_request(-1, 98); scroll.set_margin_bottom(14); keep = self.x
@@ -419,7 +425,7 @@ class App:
         else: self.install()
     def done(self):
         self.text = None; r = self.result; steam = r.get("steam") == "yes"; self.saved = {"device": self.o["DEVICE"], "done": True}
-        try: CFG.mkdir(parents=True, exist_ok=True); SAVED.write_text(json.dumps(self.saved))
+        try: CFG.mkdir(parents=True, exist_ok=True); SAVED.write_text(json.dumps(self.saved)); UNFINISHED.unlink(missing_ok=True)
         except OSError: pass
         old = r.get("updated", "yes") != "yes"
         rows = [row("!" if old else "✓", "PengVIn", "num" if old else "ok", "Not updated" if old else "Installed"), row("✓", "Settings", "ok", "Yours, kept" if self.o.get("KEEP_SETTINGS") else esc(r.get("preset", "").replace("balanced", "Balanced").replace("performance", "Performance").replace("quality", "Quality"))),
