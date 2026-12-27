@@ -77,6 +77,7 @@ The settings aim for 15 real frames per second, shown as 30 with frame generatio
   ```
   PATH="$HOME/.radicle/bin:$PATH" rad node start
   ```
+- **No sound from a DualSense controller's speaker:** the pack's crackling fix turns it off. To get it back, close PengVIn, open `/home/deck/.config/PengVIn/config.toml` in Desktop Mode, delete the line `PULSE_SERVER = "/nonexistent"`, save, and start PengVIn again. If crackling comes back, put the line back. Running START-HERE again also puts it back.
 - **The Deck doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
 - **The game won't start after you moved its folder:** move it back to where it was when you ran START-HERE.
 - **The picture looks worse after changing Upscaler Quality in the game's PengVIn menu:** restart the game.
