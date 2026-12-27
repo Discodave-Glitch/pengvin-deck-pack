@@ -18,6 +18,16 @@ gui(){ command -v kdialog >/dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}"
 # The installed nightly's build ID, or nothing if there isn't one.
 build_id(){ [[ ! -x "$pengvin" ]] || sed -nE 's/^unstable ([a-f0-9]{40})$/\1/p' "$data/current/channel" 2>/dev/null; }
 box(){ distrobox enter -n pengvin -- "$@"; }
+# Radicle downloads PengVIn, and it is off after every restart. PengVIn's updater can start it by itself
+# only when no passphrase is needed, so start it here, where the passphrase can be typed.
+start_radicle(){
+    rad node status --only nid >/dev/null 2>&1 && return 0
+    echo "Starting Radicle, which downloads PengVIn. If it asks for a passphrase, it's the one you"
+    echo "made up when you first installed PengVIn. Forgotten it? Press Esc to skip the update."
+    rad node start || return 1
+    for _ in {1..20}; do rad node status --only nid >/dev/null 2>&1 && return 0; sleep 1; done
+    return 1
+}
 # Game files still on a PC: install and open LocalSend, then wait while they are sent over Wi-Fi.
 get_files(){
     kdialog --title "PengVIn" --yes-label "Yes, they're here" --no-label "No, they're on my PC" \
@@ -85,6 +95,12 @@ if [[ -f "$project/install.sh" ]]; then
       && grep -Fxq 'delegate=z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih' "$project/install.sh" \
       || fail "$project isn't the PengVIn project this pack expects."
     echo "Already downloaded."
+    for exe in rad radicle-node git-remote-rad; do
+        command -v "$exe" >/dev/null && continue
+        echo "Part of Radicle is missing ($exe). Installing it again."
+        bash "$pack/1-Install-PengVIn.sh" --source-only || echo "Radicle couldn't be installed again. The reason is in the messages above."
+        break
+    done
 else
     echo "If Radicle asks for a passphrase, choose one yourself and keep it private."
     bash "$pack/1-Install-PengVIn.sh" --source-only || fail "PengVIn's source wasn't downloaded. The reason is in the messages above. If it mentions the network, check the Wi-Fi."
@@ -92,8 +108,9 @@ fi
 
 say "3 of 7  Newest PengVIn nightly"
 nightly(){ (cd "$project" && bash ./install.sh "$@"); }
-code=0
-for try in 1 2 3; do
+code=0; tip=; not_updated=
+if start_radicle; then tries="1 2 3"; else tries=; code=1; echo "Radicle didn't start, so PengVIn can't be updated."; fi
+for try in $tries; do
     code=0; tip=$(nightly --check --refresh --unstable | tail -1) || code=$?
     if (( code == 0 )); then
         [[ "$(build_id)" != "$tip" ]] || break
@@ -104,13 +121,19 @@ for try in 1 2 3; do
     echo "Network trouble, attempt $try of 3."; sleep 10
 done
 if (( code )) && [[ -n "$(build_id)" ]]; then
-    echo "Couldn't get the newest build (code $code), so the one already installed stays."
+    not_updated="PengVIn was NOT updated. You still have build $(build_id | cut -c1-8)."
+    printf '\n!!!!!!!!!! %s\nThe reason is in the messages above.\n' "$not_updated"
+    if gui; then
+        kdialog --title "PengVIn" --yes-label "Carry on without updating" --no-label "Stop" --warningyesno "$not_updated
+
+The reason is in the other window. Carry on with the build you have?" || fail "$not_updated"
+    fi
 elif (( code && code != 20 )) && [[ "${tip:-}" != "$FALLBACK" ]]; then
     echo "The newest build didn't install (code $code). Trying the last one this pack was checked on, ${FALLBACK:0:8}."
     code=0; nightly --update --unstable "--restore=$FALLBACK" || code=$?
 fi
 [[ -n "$(build_id)" ]] || fail "The nightly didn't install (code $code). See the messages above."
-echo "Installed: nightly $(build_id | cut -c1-8)."
+[[ -n "$not_updated" ]] || echo "Installed: nightly $(build_id | cut -c1-8)."
 box "$pengvin" --version || fail "The installed build doesn't start."
 
 say "4 of 7  Graphics driver, FSR and frame generation"
@@ -146,4 +169,5 @@ echo "Added 'Grand Theft Auto VI' and 'PengVIn Launcher' to Steam. They show up 
 say "All done. Starting the game with $PRESET"
 setsid -f steam "steam://rungameid/$id" >/dev/null 2>&1 </dev/null
 echo "Steam is opening and will start the game. From now on, start it from Gaming Mode."
+[[ -z "$not_updated" ]] || echo "Remember: $not_updated Double-click START-HERE to try again."
 echo "To change preset, open PengVIn Launcher and pick another one."

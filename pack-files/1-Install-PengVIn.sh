@@ -43,7 +43,7 @@ if [[ -e "$project" && ! -f "$root/managed-clone" ]];then
     echo "$head" > "$root/managed-clone"
 fi
 if [[ ${1:-} == --check ]];then echo "Local checks passed. No downloads or installation.";exit 0;fi
-if ! command -v rad >/dev/null; then
+if ! { command -v rad && command -v radicle-node && command -v git-remote-rad; } >/dev/null; then
     step "Downloading Radicle for Linux"
     scratch=$(mktemp -d "$root/.download.XXXXXXXX")
     url=https://files.radicle.dev/releases/latest/radicle-x86_64-unknown-linux-musl.tar.xz

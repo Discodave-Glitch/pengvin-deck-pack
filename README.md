@@ -73,6 +73,10 @@ The settings aim for 15 real frames per second, shown as 30 with frame generatio
 
 - **It says STOPPED:** read the message above it, fix that, then double-click START-HERE again. Finished steps are skipped or safely repeated.
 - **There's a line starting `problem`:** that's the reason PengVIn gave. It's often a missing or damaged game file.
+- **PengVIn says "Couldn't check for updates. Start Radicle":** close it and double-click START-HERE again, which starts Radicle and updates PengVIn, but also puts the pack's settings back. To keep your own settings, open Konsole in Desktop Mode, run the line below, enter the passphrase you made up when you installed it, then press **Try again** in PengVIn.
+  ```
+  PATH="$HOME/.radicle/bin:$PATH" rad node start
+  ```
 - **The Deck doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
 - **The game won't start after you moved its folder:** move it back to where it was when you ran START-HERE.
 - **The picture looks worse after changing Upscaler Quality in the game's PengVIn menu:** restart the game.
