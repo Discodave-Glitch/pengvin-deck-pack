@@ -108,14 +108,22 @@ fi
 
 say "3 of 7  Newest PengVIn nightly"
 nightly(){ (cd "$project" && bash ./install.sh "$@"); }
+# Radicle can report success without reaching anyone. The updater then answers with the build already here.
+sync_failed(){ grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
+synclog=$(mktemp) || fail "Couldn't write a temporary file. Is the drive full?"
+trap 'rm -f -- "$synclog"' EXIT
 code=0; tip=; not_updated=
 if start_radicle; then tries="1 2 3"; else tries=; code=1; echo "Radicle didn't start, so PengVIn can't be updated."; fi
 for try in $tries; do
-    code=0; tip=$(nightly --check --refresh --unstable | tail -1) || code=$?
+    code=0; tip=$( { nightly --check --refresh --unstable 2>&1 1>&3 | tee "$synclog" >&2; } 3>&1 | tail -1) || code=$?
     if (( code == 0 )); then
-        [[ "$(build_id)" != "$tip" ]] || break
-        echo "Installing build ${tip:0:8}."
-        nightly --update --unstable || code=$?
+        if [[ "$(build_id)" != "$tip" ]]; then
+            echo "Installing build ${tip:0:8}."
+            nightly --update --unstable || code=$?
+        elif sync_failed; then
+            code=20
+            echo "Radicle couldn't reach anyone who has PengVIn, so there's no telling if there's a newer build."
+        fi
     fi
     (( code == 20 )) || break
     echo "Network trouble, attempt $try of 3."; sleep 10
