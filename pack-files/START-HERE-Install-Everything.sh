@@ -26,7 +26,7 @@ start_radicle(){
     echo "made up when you first installed PengVIn. Forgotten it? Press Esc to skip the update."
     rad node start || return 1
     for _ in {1..20}; do rad node status --only nid >/dev/null 2>&1 && return 0; sleep 1; done
-    return 1
+    return 0   # started, but still catching up with its network: PengVIn's updater waits for that
 }
 # Game files still on a PC: install and open LocalSend, then wait while they are sent over Wi-Fi.
 get_files(){

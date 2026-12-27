@@ -164,7 +164,7 @@ vehicle_max_texture_quality = "low"
 lod_scale = 0.25
 grass_lod = 0.25
 
-# RT-FAST: rt-clear with ray-traced lighting off. Faster for driving; rooms lit only by a window go black and white.
+# RT-FAST: rt-clear with ray-traced lighting off. No faster in our test; rooms lit only by a window can go black and white.
 [profile.rt-fast.title]
 fast_simulation = true
 

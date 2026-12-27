@@ -150,8 +150,8 @@ Done. Four profiles: pick one in the PengVIn launcher (it also applies to Steam 
   low        lightest graphics: interiors glow white
   medium     better textures: interiors glow white
   rt-clear   best picture, no white glow: missions, cutscenes and interiors
-  rt-fast    rt-clear without ray-traced lighting: faster for driving, but rooms lit
-             only by a window go black and white
+  rt-fast    rt-clear without ray-traced lighting: no faster in our test, and rooms lit
+             only by a window can go black and white
 All four output at the native 1280x800, so menu and phone text stays readable.
 The audio crackle fix applies to all four.
 

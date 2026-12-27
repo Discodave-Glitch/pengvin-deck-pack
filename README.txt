@@ -73,8 +73,8 @@ FOUR PROFILES
   medium     Medium textures. White glow indoors.
   rt-clear   The default. Best picture, for missions, cutscenes and interiors. Ray-traced
              lighting and reflections remove the white glow. Expect dips in the city.
-  rt-fast    rt-clear with ray-traced lighting off. Faster for driving, but rooms lit only
-             by a window go black and white.
+  rt-fast    rt-clear with ray-traced lighting off. It wasn't any faster in our test, and
+             rooms lit only by a window can go black and white.
   Don't change Upscaler Quality in the game's own PengVIn menu: it swaps FSR 4 for the
   older FSR 3.1 until the game is restarted.
   All four output at the Deck's native 1280x800, so phone and menu text is readable.

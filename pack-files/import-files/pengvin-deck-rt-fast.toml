@@ -1,4 +1,4 @@
-# PengVIn Steam Deck settings - RT-FAST: rt-clear with ray-traced lighting off. Faster; rooms lit only by a window go black and white.
+# PengVIn Steam Deck settings - RT-FAST: rt-clear with ray-traced lighting off. No faster in our test; rooms lit only by a window can go black and white.
 # Import in the PengVIn launcher: Settings -> Import and export -> Import settings.
 # The audio crackle fix is not carried by imports (PengVIn skips driver settings): run 2-Apply-Deck-Settings for it.
 settings = "pengvin"
