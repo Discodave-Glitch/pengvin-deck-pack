@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # Does the whole install. setup.py (the window) runs it, and it also works alone in a terminal.
 # Every choice ends the same way: the game and PengVIn Launcher in Steam and on the desktop, with pictures.
-# DEVICE=deck|machine|legion|pc  GAME=folder  NVIDIA_OK=1  KEEP_SETTINGS=1  DUALSENSE=1  UI=1 (set by the window)
+# DEVICE=deck|machine|legion|ally|pc  GAME=folder  NVIDIA_OK=1  KEEP_SETTINGS=1  DUALSENSE=1  UI=1 (set by the window)
 set -Euo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "$0")")" || exit 1
 pack="$PWD"
@@ -31,6 +31,7 @@ case "$product|$family|$version" in
     Jupiter*|Galileo*) real=deck ;;
     Fremont*) real=machine ;;
     *"Legion Go"*|83E1*|83L3*|83N0*|83N1*|83N6*|83Q2*|83Q3*) real=legion go=1 ;;
+    *ROG*Ally*|*RC71L*|*RC72LA*|*RC73YA*|*RC73XA*) real=ally go=1 ;;
     *) real=pc ;;
 esac
 DEVICE=${DEVICE:-$real}
@@ -46,7 +47,7 @@ done
 gpu=none; if (( nvidia && (!amd || vram < 3500) )) && [[ $real == pc ]]; then gpu=nvidia; elif (( amd )); then gpu=amd; fi
 box=; [[ $ID != steamos && ! -e $SYS/run/ostree-booted ]] || box=1
 [[ -n "$box" ]] || go=   # those settings are applied in the build box
-tuned=; if [[ $DEVICE == deck || ( $DEVICE == legion && -n "$go" ) ]]; then tuned=1; fi   # the Deck settings suit a Legion Go too
+tuned=; if [[ $DEVICE == deck || ( ( $DEVICE == legion || $DEVICE == ally ) && -n "$go" ) ]]; then tuned=1; fi   # the Deck settings suit a Legion Go and an Ally too
 in_box(){ if [[ -n "$box" ]]; then distrobox enter -n pengvin -- "$@"; else "$@"; fi; }
 if [[ ${1:-} == --detect ]]; then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$real" "$gpu" "$vram" "${box:-0}" "$PRETTY_NAME" "${go:-0}"; exit; fi
 

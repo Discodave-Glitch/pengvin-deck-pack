@@ -1,8 +1,8 @@
-![PengVIn Packs: free setup for Steam Deck and Linux. Unofficial, fan-made.](images/banner.png)
+![PengVIn Setup: free one-click setup for Steam Deck, Steam Machine, Legion Go, ROG Ally and Linux PC. Unofficial, fan-made.](images/banner.png)
 
 # PengVIn Setup
 
-One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Legion Go or Linux PC. A window walks you through it and finishes with two apps, the game and PengVIn Launcher, on your desktop and in Steam with their pictures.
+One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Legion Go, ROG Ally or Linux PC. A window walks you through it and finishes with two apps, the game and PengVIn Launcher, on your desktop and in Steam with their pictures.
 
 > **Unofficial fan-made pack. No game files are included.** You need your own legally obtained copy of the game. See [No affiliation](#no-affiliation).
 
@@ -14,6 +14,7 @@ One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Leg
 |---|---|---|
 | **Steam Deck** | Tuned for the Deck, with an audio crackle fix | Yes, on an LCD Deck |
 | **Legion Go, Go S and Go 2** | The Steam Deck settings, on SteamOS or Bazzite | Used on a Go S with the Z1 Extreme, holding 30 fps with frame generation. New on the others |
+| **ROG Ally models** | The Steam Deck settings, on SteamOS or Bazzite | New, not tested on a real Ally yet |
 | **Steam Machine** | PengVIn's own | An earlier version of this pack was used to install on one. This window is new there |
 | **Linux PC, AMD graphics** | To suit your graphics card | New, not tested on a real PC yet |
 | **Linux PC, NVIDIA graphics** | PengVIn's own | **Early testing. Not tested by us. It can freeze or restart your PC, so expect problems** |
@@ -22,6 +23,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 
 ## Before you start
 
+- **Linux on your device:** a Legion Go or ROG Ally running Windows needs [Bazzite](https://bazzite.gg) or SteamOS installed first. This pack doesn't open on Windows.
 - **Power and internet:** plug in and connect to Wi-Fi.
 - **Free space:** 40 GB on the drive with your home folder, plus room for your game folder.
 - **Steam:** installed and signed in at least once. Without it you still get the desktop shortcuts.
@@ -30,7 +32,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 
 ## Install
 
-1. On a Deck, Steam Machine or Legion Go, hold the power button and choose **Switch to Desktop**.
+1. On a Deck, Steam Machine, Legion Go or ROG Ally, hold the power button and choose **Switch to Desktop**.
 2. Open the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest) and download **Source code (zip)**, under Assets.
 3. Right-click the zip and extract it. Don't run it from inside the zip.
 4. Open the folder and double-click **START-HERE**. Choose **Launch**, **Execute** or **Continue** if it asks. On Ubuntu, right-click it and choose **Allow Launching** first.
@@ -57,7 +59,7 @@ Double-click **START-HERE** again to:
 - **Fix a problem** or put the shortcuts and pictures back
 - **Set up again** from the start. Your old settings are backed up first
 
-## Steam Deck and Legion Go presets
+## Steam Deck, Legion Go and ROG Ally presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
 
@@ -79,7 +81,7 @@ The window says what happened and what to do. Press **Try again** once you've fi
 - **It stops while downloading PengVIn:** the servers may be busy. Wait a few minutes and try again.
 - **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
 - **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
-- **No sound from a DualSense controller's speaker on a Deck or Legion Go:** choose **Set up again** and tick the DualSense box.
+- **No sound from a DualSense controller's speaker on a Deck, Legion Go or ROG Ally:** choose **Set up again** and tick the DualSense box.
 - **Your device doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
 - **The game won't start after you moved its folder:** move it back, or open START-HERE and pick it again.
 

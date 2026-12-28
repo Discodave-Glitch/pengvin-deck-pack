@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent; HOME = Path.home()
 CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "PengVIn"
 ISSUES = "https://github.com/Discodave-Glitch/pengvin-deck-pack/issues/new"
 PENGVIN = HOME / ".local/share/PengVIn/current/pengvin"; SAVED = CFG / "pack.json"; UNFINISHED = HERE / "logs/unfinished"
-NAMES = {"deck": "Steam Deck", "machine": "Steam Machine", "legion": "Legion Go", "pc": "Linux PC"}
+NAMES = {"deck": "Steam Deck", "machine": "Steam Machine", "legion": "Legion Go", "ally": "ROG Ally", "pc": "Linux PC"}
 STEPS = ["Check", "Get PengVIn", "Build", "Graphics", "Settings", "Shaders", "Shortcuts"]
 SAY = [("Checking everything", "Making sure it's all ready."), ("Getting PengVIn", "Downloading the tools and the newest version."),
        ("Building PengVIn", "This is the long part. Keep it plugged in, and close games and web browsers."), ("Setting up graphics", "Building the graphics driver."),
@@ -19,6 +19,7 @@ SAY = [("Checking everything", "Making sure it's all ready."), ("Getting PengVIn
 VRAM = ["Press <b>Power off</b> below", "Hold <b>Volume Up</b> and press <b>Power</b>", "Choose <b>Setup Utility</b>, then <b>Advanced</b>",
         "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>", "Choose <b>Save &amp; Exit</b>, then open START-HERE again"]
 VRAM_GO = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b> or <b>6G</b>. It may be under Display Settings", "Save and exit, then open START-HERE again"]
+VRAM_ALLY = [VRAM[0], "Hold <b>Volume Down</b> and press <b>Power</b> to open the BIOS", "Find <b>UMA Frame Buffer Size</b> in the advanced settings and set it to <b>4G</b> or more", "Save and exit, then open START-HERE again"]
 WIFI = ["Check the internet connection", "Press <b>Try again</b>. It carries on from here"]
 RETRY = ["Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]
 # code: (title, what to do)
@@ -106,12 +107,16 @@ DEVICES = {   # rounded boxes (colour, x, y, w, h, radius), then dots (x, y, rad
     "machine": ([(GOLD, 4, 2, 78, 76, 9), (DARK, 14, 60, 58, 5, 2)], [(43, 32, 5)]),
     "legion": ([(GOLD, 26, 6, 118, 60, 3), (DARK, 31, 11, 108, 50, 2), (DARK, 9, 39, 12, 4, 1), (DARK, 13, 35, 4, 12, 1), (DARK, 149, 54, 11, 11, 2)],
                [(15, 21, 6.5), (155, 40, 6), (155, 15, 2.2), (155, 25, 2.2), (150, 20, 2.2), (160, 20, 2.2)]),
+    "ally": ([(DARK, 40, 13, 90, 50, 2), (DARK, 12, 21, 13, 4, 1), (DARK, 16.5, 16.5, 4, 13, 1)],
+             [(26, 38, 6.5), (144, 38, 6.5), (152, 16, 2.2), (152, 26, 2.2), (147, 21, 2.2), (157, 21, 2.2)]),
     "pc": ([(GOLD, 4, 4, 100, 60, 6), (DARK, 11, 11, 86, 46, 1), (GOLD, 116, 4, 44, 74, 6)], [(138, 20, 5)]),
 }
 def picture(key):
     def draw(w, c):
         if key == "legion":   # angled grips, tight against the screen
             for f in (lambda x: x, lambda x: 170 - x): poly(c, GOLD, *((f(x), y) for x, y in ((25, 4), (9, 4), (3, 11), (1, 60), (5, 77), (15, 77), (25, 66))))
+        if key == "ally":   # one body, with sloping shoulders and grips
+            half = ((85, 5), (30, 5), (12, 9), (4, 18), (1, 46), (4, 70), (12, 75), (24, 71), (36, 69), (85, 69)); poly(c, GOLD, *half, *((170 - x, y) for x, y in reversed(half)))
         for col, x, y, wd, h, r in DEVICES[key][0]:
             rgb(c, col); c.new_sub_path(); [c.arc(cx, cy, r, a * math.pi / 2, (a + 1) * math.pi / 2) for cx, cy, a in ((x + wd - r, y + r, -1), (x + wd - r, y + h - r, 0), (x + r, y + h - r, 1), (x + r, y + r, 2))]; c.close_path(); c.fill()
         [oval(c, DARK, x, y, r, r) for x, y, r in DEVICES[key][1]]
@@ -197,7 +202,7 @@ class App:
                               ("Set up again", "Puts the pack's own settings back. Yours are saved first.", self.device)):
             b = Gtk.Button(); b.add(box(True, 4, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
         self.page("PengVIn is installed", "What would you like to do?", box(True, 14, *rows), [("Close", self.quit)], [("Play", self.play)])
-    def tuned(self, dev): return dev == "deck" or (dev == "legion" and self.go)   # who gets the pack's own handheld settings
+    def tuned(self, dev): return dev == "deck" or (dev in ("legion", "ally") and self.go)   # who gets the pack's own handheld settings
     def fixes(self):
         dev = self.saved.get("device") or self.real
         def go(**o): self.o = {"DEVICE": dev, "GAME": self.game_in_config(), **o}; self.check_device()
@@ -212,8 +217,8 @@ class App:
     def device(self):
         self.o = {"DEVICE": self.o.get("DEVICE", self.real), "GAME": self.o.get("GAME", "")}
         def pick(k): self.o["DEVICE"] = k
-        own = "PengVIn's own settings"
-        c = self.picks((("deck", "Steam Deck", "Tuned Deck settings"), ("machine", "Steam Machine", own), ("legion", "Legion Go", "Our Steam Deck settings" if self.go else own), ("pc", "Linux PC", "Settings to suit your graphics card")), self.o["DEVICE"], pick)
+        own = "PengVIn's own settings"; hand = "ally" if "ally" in (self.real, self.o["DEVICE"]) else "legion"   # an Ally sees its own card in place of the Legion
+        c = self.picks((("deck", "Steam Deck", "Tuned Deck settings"), ("machine", "Steam Machine", own), (hand, NAMES[hand], "Our Steam Deck settings" if self.go else own), ("pc", "Linux PC", "Settings to suit your graphics card")), self.o["DEVICE"], pick)
         self.page("What are you installing on?", f"This looks like a <b>{NAMES[self.real]}</b>{(' running ' + esc(self.distro)) if self.real == 'pc' and self.distro else ''}. Unofficial, fan-made. You need your own copy of the game.", box(True, 20, c), [("Close", self.quit)], [("Continue", self.device_done)], art=False)
     def device_done(self):
         if self.o["DEVICE"] == self.real: return self.check_device()
@@ -418,7 +423,7 @@ class App:
         self.x = keep; self.title, self.sub = self.body.get_children()[0].get_children(); foot = self.body.get_children()[-1]; foot.pack_start(self.count, False, False, 8); self.count.show(); self.at(n)
     def trouble(self, code, text):
         self.text = None; title, todo = PROBLEMS.get(code, ("It stopped", RETRY)); again = ("Try again", self.again); left = [("Close", self.quit), ("Report a problem", self.report)]
-        if code == "vram" and self.go: todo = VRAM_GO
+        if code == "vram" and self.go: todo = VRAM_ALLY if self.real == "ally" else VRAM_GO
         if code == "vram": again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
         elif code == "passphrase": again = ("Try again", self.passphrase)
