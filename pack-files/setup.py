@@ -34,6 +34,7 @@ PROBLEMS = {
     "internet": ("Couldn't download PengVIn", ["Its download servers may be busy. Wait a few minutes, then press <b>Try again</b>. It carries on from here", "If that keeps happening, check the internet connection"]), "packages": ("The build tools weren't installed", ["Type your computer's password when it asks", "Press <b>Try again</b>"]),
     "distro": ("This Linux isn't supported yet", ["Nothing was installed or changed"]),
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
+    "updating": ("PengVIn is already updating", ["Restart your device, then go to Desktop Mode", "Don't open PengVIn. Open START-HERE again"]),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
 }
@@ -429,7 +430,7 @@ class App:
         if code == "vram": again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
         elif code == "passphrase": again = ("Try again", self.passphrase)
-        elif code in ("podman", "nvidia-no", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
+        elif code in ("podman", "updating", "nvidia-no", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
     def again(self):
         if self.last[0]: self.run(*self.last)

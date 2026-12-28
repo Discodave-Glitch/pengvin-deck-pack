@@ -180,6 +180,7 @@ for try in $tries; do
     (( code == 20 )) || break
     echo "Network trouble, attempt $try of 3."; sleep "${PACK_TEST_WAIT:-10}"
 done
+(( code != 14 )) || problem updating "Another PengVIn update is already running, so this one couldn't start."
 if (( code )) && [[ -n "$(build_id)" ]]; then
     not_updated="PengVIn wasn't updated. The version you have still works."
     printf '\n!!!!!!!!!! %s\n' "$not_updated"
