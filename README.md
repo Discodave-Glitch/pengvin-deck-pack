@@ -6,7 +6,9 @@ One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Leg
 
 > **Unofficial fan-made pack. No game files are included.** You need your own legally obtained copy of the game. See [No affiliation](#no-affiliation).
 
-![The first page of the setup window, where you pick your device](images/setup.png)
+![The first page of the setup window, with Steam Deck, Steam Machine, Legion Go, ROG Ally and Linux PC](images/setup.png)
+
+**All five are supported.** The window spots what you're using and shows the card for your handheld: **ROG Ally** on an Ally, **Legion Go** on everything else. So you'll see four cards, not five.
 
 ## What's been tested
 
