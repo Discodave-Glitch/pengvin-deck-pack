@@ -15,7 +15,7 @@ One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Leg
 | Device | Settings it gets | Tested? |
 |---|---|---|
 | **Steam Deck** | Tuned for the Deck, with an audio crackle fix | Yes, on an LCD Deck |
-| **Legion Go, Go S and Go 2** | The Steam Deck settings, on SteamOS or Bazzite | Used on a Go S with the Z1 Extreme, holding 30 fps with frame generation. New on the others |
+| **Legion Go, Go S and Go 2** | The Steam Deck settings, on SteamOS or Bazzite | Used on the original Go and the Go S (Z1 Extreme), with owners reporting 30 fps. These settings are new on the Go 2 |
 | **ROG Ally models** | The Steam Deck settings, on SteamOS or Bazzite | New, not tested on a real Ally yet |
 | **Steam Machine** | PengVIn's own | An earlier version of this pack was used to install on one. This window is new there |
 | **Linux PC, AMD graphics** | To suit your graphics card | New, not tested on a real PC yet |
