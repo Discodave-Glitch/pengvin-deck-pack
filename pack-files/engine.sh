@@ -257,10 +257,18 @@ in_box "$pengvin" shaders --config "$cfg" "${profile[@]}" compile || { [[ $gpu !
 step 7 "Shortcuts and pictures"
 # The same finish for every device: two apps, in Steam and on the desktop.
 starter="$HOME/.local/bin/pengvin-steam.sh"
+bin=${starter%/*}
+# Something else may have left this folder locked, or a file with its name. Move that aside, and keep a copy of what was in it.
+if [[ ( -e "$bin" || -L "$bin" ) && ! ( -d "$bin" && -w "$bin" ) ]]; then
+    old="$bin.old-$(date +%Y%m%d-%H%M%S)"
+    if mv -- "$bin" "$old"; then echo "$bin couldn't be written to. It was moved to $old"; mkdir -p "$bin" && [[ ! -d "$old" ]] || cp -a --no-clobber -- "$old/." "$bin/" 2>/dev/null || true; fi
+fi
 if [[ -f "$starter" ]] && ! cmp -s "$pack/pengvin-steam.sh" "$starter"; then
     old="$starter.bak-pack-$(date +%Y%m%d-%H%M%S)"; cp -p -- "$starter" "$old"; echo "The old start script was saved as $old"
 fi
-install -m 755 "$pack/pengvin-steam.sh" "$starter"
+# Both shortcuts open this file, so never say it's done without it.
+mkdir -p "$bin"; install -m 755 "$pack/pengvin-steam.sh" "$starter"
+[[ -x "$starter" ]] && cmp -s "$pack/pengvin-steam.sh" "$starter" || problem starter "The file that starts PengVIn couldn't be saved in $bin."
 steam_id=; steam_why=
 userdata=${PACK_TEST_USERDATA:-}
 if [[ -z "$userdata" ]]; then

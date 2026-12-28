@@ -35,6 +35,7 @@ PROBLEMS = {
     "distro": ("This Linux isn't supported yet", ["Nothing was installed or changed"]),
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
     "updating": ("PengVIn is already updating", ["Restart your device, then go to Desktop Mode", "Don't open PengVIn. Open START-HERE again"]),
+    "starter": ("The shortcuts couldn't be finished", RETRY),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
 }
