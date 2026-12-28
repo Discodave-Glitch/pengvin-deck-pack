@@ -18,7 +18,7 @@ SAY = [("Checking everything", "Making sure it's all ready."), ("Getting PengVIn
        ("Adding shortcuts", "The game and PengVIn Launcher, with their pictures.")]
 VRAM = ["Press <b>Power off</b> below", "Hold <b>Volume Up</b> and press <b>Power</b>", "Choose <b>Setup Utility</b>, then <b>Advanced</b>",
         "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>", "Choose <b>Save &amp; Exit</b>, then open START-HERE again"]
-VRAM_GO = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b> or <b>6G</b>. It may be under Display Settings", "Save and exit, then open START-HERE again"]
+VRAM_GO = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>, or <b>6G</b> if yours has 32 GB. It may be under Display Settings", "Save and exit, then open START-HERE again"]
 VRAM_ALLY = [VRAM[0], "Hold <b>Volume Down</b> and press <b>Power</b> to open the BIOS", "Find <b>UMA Frame Buffer Size</b> in the advanced settings and set it to <b>4G</b> or more", "Save and exit, then open START-HERE again"]
 WIFI = ["Check the internet connection", "Press <b>Try again</b>. It carries on from here"]
 RETRY = ["Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]

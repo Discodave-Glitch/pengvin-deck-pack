@@ -30,7 +30,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 - **Free space:** 40 GB on the drive with your home folder, plus room for your game folder.
 - **Steam:** installed and signed in at least once. Without it you still get the desktop shortcuts.
 - **Steam Deck, graphics memory at 4 GB:** power the Deck off, hold **Volume Up** and press **Power**, then go to Setup Utility → Advanced → UMA Frame Buffer Size → **4G** → Save & Exit. The window checks this and shows you how.
-- **Legion Go, graphics memory at 4 GB or 6 GB:** power it off, hold **Volume Up** and press **Power**, then go to BIOS Setup → More Settings → Configuration → UMA Frame Buffer Size (it may be under Display Settings). The window checks this too.
+- **Legion Go, graphics memory at 4 GB, or 6 GB if yours has 32 GB of memory:** power it off, hold **Volume Up** and press **Power**, then go to BIOS Setup → More Settings → Configuration → UMA Frame Buffer Size (it may be under Display Settings). The window checks this too.
 
 ## Install
 
