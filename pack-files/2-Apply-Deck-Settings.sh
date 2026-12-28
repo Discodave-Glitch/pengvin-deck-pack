@@ -79,8 +79,12 @@ if ! grep -aq fast_simulation "$pengvin"; then
 fi
 
 say "Audio crackle fix (pipewire-alsa in the container)"
-if box sh -c 'pacman -Q pipewire-alsa >/dev/null 2>&1 || sudo -n pacman -S --noconfirm --needed pipewire-alsa' >/dev/null 2>&1 \
-   && box pacman -Q pipewire-alsa >/dev/null 2>&1; then
+# An old package list asks for files the servers no longer have, so refresh it and update the box if the quick way fails.
+if ! box pacman -Q pipewire-alsa >/dev/null 2>&1 && ! box sudo -n pacman -S --noconfirm --needed pipewire-alsa >/dev/null 2>&1 </dev/null; then
+    echo "Updating the build box first. This can take a few minutes."
+    alsa_out=$(box sudo -n pacman -Syu --noconfirm --needed pipewire-alsa 2>&1 </dev/null) || { echo "What it said:"; tail -n 12 <<<"$alsa_out"; }
+fi
+if box pacman -Q pipewire-alsa >/dev/null 2>&1; then
     echo "pipewire-alsa is installed. The 50 ms audio buffer fix stays on."
 else
     echo "Couldn't install pipewire-alsa, so the audio fix is left out (sound would otherwise go silent)."
