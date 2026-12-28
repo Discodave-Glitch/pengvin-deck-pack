@@ -30,7 +30,7 @@ PROBLEMS = {
     "cpu": ("This processor won't work", ["PengVIn needs a processor with AVX2, which most from the last 10 years have"]),
     "folder": ("That's not the game folder", ["Pick the folder that has <b>game_scarlett_master.exe</b> directly inside it"]),
     "missing": ("A game file is missing", ["Copy the whole folder again from your own copy of the game", "Make sure the copy finishes", "Press <b>Try again</b>. It carries on from here"]),
-    "passphrase": ("Radicle didn't start", ["Radicle downloads PengVIn. The passphrase may be wrong", "Press <b>Try again</b> and type the one you made when you first installed it"]),
+    "passphrase": ("Radicle didn't start", ["Radicle downloads PengVIn. The passphrase may be wrong", "Press <b>Try again</b> and type the one you made when you first installed it", "Never made one? Leave it empty"]),
     "internet": ("Couldn't download PengVIn", ["Its download servers may be busy. Wait a few minutes, then press <b>Try again</b>. It carries on from here", "If that keeps happening, check the internet connection"]), "packages": ("The build tools weren't installed", ["Type your computer's password when it asks", "Press <b>Try again</b>"]),
     "distro": ("This Linux isn't supported yet", ["Nothing was installed or changed"]),
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
@@ -313,6 +313,8 @@ class App:
     def passphrase(self):
         have = (HOME / ".radicle/keys/radicle").exists(); rad = shutil.which("rad", path=f"{HOME}/.radicle/bin:{os.environ['PATH']}")
         if have and rad and subprocess.run([rad, "node", "status", "--only", "nid"], capture_output=True).returncode == 0: self.pw = ""; return self.install()
+        # PengVIn's own installer makes a key without a passphrase. Typing one for it would only fail, so don't ask.
+        if have and shutil.which("ssh-keygen") and subprocess.run(["ssh-keygen", "-y", "-P", "", "-f", str(HOME / ".radicle/keys/radicle")], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0: self.pw = ""; return self.install()
         a, b = Gtk.Entry(visibility=False), Gtk.Entry(visibility=False); msg = label("", "small"); kids = [a] if have else [label("Passphrase"), a, label("Type it again"), b]
         ds = Gtk.CheckButton(); ds.add(label("I use a PS5 controller (DualSense)", "small"))
         if self.tuned(self.o["DEVICE"]) and not self.o.get("KEEP_SETTINGS"): kids.append(ds)

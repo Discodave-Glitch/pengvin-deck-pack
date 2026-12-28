@@ -70,7 +70,7 @@ if [[ ! -f "$RAD_HOME/keys/radicle.pub" ]];then
 fi
 step "Starting Radicle node"
 if ! rad node status --only nid >/dev/null 2>&1;then
-    rad node start 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1 || rad node status --only nid >/dev/null
+    rad node start 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1 || rad node status --only nid >/dev/null || exit 21   # the passphrase, not the internet
 fi
 if [[ ! -e "$project" ]];then
     step "Finding PengVIn peers and waiting for the connection"

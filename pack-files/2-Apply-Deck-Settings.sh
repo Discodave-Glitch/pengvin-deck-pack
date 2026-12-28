@@ -64,6 +64,8 @@ tmp="$cfg.new-$stamp"
 { printf 'game = "%s"\n\n' "$game"; cat "$pack/deck-settings.toml"; } > "$tmp"
 # The PULSE_SERVER line silences a DualSense controller's own speaker.
 [[ -z "${PACK_DUALSENSE:-}" ]] || sed -i '/^PULSE_SERVER = /d' "$tmp"
+# The ROG Ally's screen is 16:9, a little wider than the Deck's.
+[[ -z "${PACK_ALLY:-}" ]] || sed -i 's/^output = .*/output = "1280x720"/' "$tmp"
 if (( low_vram )); then
     sed -i -e 's/^texture_detail = .*/texture_detail = "quarter"/' \
            -e 's/^texture_quality = .*/texture_quality = "low"/' \
@@ -176,7 +178,7 @@ Done. Three profiles: pick one in the PengVIn launcher (it also applies to Steam
   recommended  start here: our pick after the most driving, no white glow indoors
   alternative  try this if the picture looks wrong on recommended
   basic        lightest graphics: interiors glow white
-All three output at the native 1280x800, so menu and phone text stays readable.
+All three output at $(sed -nE 's/^output = "(.*)"/\1/p' "$cfg" | head -1), so menu and phone text stays readable.
 The audio crackle fix applies to all three.
 
 What every profile shares:

@@ -146,8 +146,11 @@ fi
 if [[ ! -f "$project/install.sh" ]] || ! command -v rad >/dev/null || ! command -v radicle-node >/dev/null || ! command -v git-remote-rad >/dev/null; then
     src=get-source.sh; [[ -z "$box" ]] || src=1-Install-PengVIn.sh
     [[ -z "$UI" ]] || export RAD_TTY=/dev/stdout   # no terminal behind the window
-    rad_pw bash "$pack/$src" --source-only || { [[ -f "$project/install.sh" ]] && echo "Radicle couldn't be repaired."; } \
-      || problem internet "PengVIn couldn't be downloaded. Its servers may be busy, or the internet dropped."
+    code=0; rad_pw bash "$pack/$src" --source-only || code=$?
+    if (( code == 0 )); then :
+    elif [[ -f "$project/install.sh" ]]; then echo "Radicle couldn't be repaired."
+    elif (( code == 21 )); then problem passphrase "Radicle didn't start. The passphrase may be wrong."
+    else problem internet "PengVIn couldn't be downloaded. Its servers may be busy, or the internet dropped."; fi
 else echo "Source already here."; fi
 
 step 3 "Newest PengVIn"
@@ -209,7 +212,7 @@ open(sys.argv[2], "w").write(re.sub(r'(?m)^game = .*$', lambda m: f'game = "{g}"
 PY
     profiles=(); set_preset=
 elif [[ -n "$tuned" ]]; then
-    PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$synclog"
+    PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} PACK_ALLY=$([[ $real != ally ]] || echo 1) bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$synclog"
     (( ! PIPESTATUS[0] )) || { why=$(sed -nE 's/^ *problem +//p' "$synclog" | head -1); problem missing "${why:-The settings were not accepted by PengVIn.}"; }
     new=; preset=recommended
 elif [[ $DEVICE == pc && $gpu == amd ]]; then
