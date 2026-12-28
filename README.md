@@ -13,8 +13,8 @@ One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Leg
 | Device | Settings it gets | Tested? |
 |---|---|---|
 | **Steam Deck** | Tuned for the Deck, with an audio crackle fix | Yes, on an LCD Deck |
-| **Legion Go S** | The Steam Deck settings, on SteamOS or Bazzite | Used on a Go S, where it ran a lot better than PengVIn's own |
-| **Steam Machine, other Legion Go models** | PengVIn's own | An earlier version of this pack was used to install on both. This window is new there |
+| **Legion Go, Go S and Go 2** | The Steam Deck settings, on SteamOS or Bazzite | Used on a Go S with the Z1 Extreme, holding 30 fps with frame generation. New on the others |
+| **Steam Machine** | PengVIn's own | An earlier version of this pack was used to install on one. This window is new there |
 | **Linux PC, AMD graphics** | To suit your graphics card | New, not tested on a real PC yet |
 | **Linux PC, NVIDIA graphics** | PengVIn's own | **Early testing. Not tested by us. It can freeze or restart your PC, so expect problems** |
 
@@ -26,7 +26,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 - **Free space:** 40 GB on the drive with your home folder, plus room for your game folder.
 - **Steam:** installed and signed in at least once. Without it you still get the desktop shortcuts.
 - **Steam Deck, graphics memory at 4 GB:** power the Deck off, hold **Volume Up** and press **Power**, then go to Setup Utility → Advanced → UMA Frame Buffer Size → **4G** → Save & Exit. The window checks this and shows you how.
-- **Legion Go S, graphics memory at 4 GB or 6 GB:** power it off, hold **Volume Up** and press **Power**, then go to BIOS Setup → More Settings → Configuration → UMA Frame Buffer Size (it may be under Display Settings). The window checks this too.
+- **Legion Go, graphics memory at 4 GB or 6 GB:** power it off, hold **Volume Up** and press **Power**, then go to BIOS Setup → More Settings → Configuration → UMA Frame Buffer Size (it may be under Display Settings). The window checks this too.
 
 ## Install
 
@@ -57,7 +57,7 @@ Double-click **START-HERE** again to:
 - **Fix a problem** or put the shortcuts and pictures back
 - **Set up again** from the start. Your old settings are backed up first
 
-## Steam Deck and Legion Go S presets
+## Steam Deck and Legion Go presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
 
@@ -79,7 +79,7 @@ The window says what happened and what to do. Press **Try again** once you've fi
 - **It stops while downloading PengVIn:** the servers may be busy. Wait a few minutes and try again.
 - **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
 - **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
-- **No sound from a DualSense controller's speaker on a Deck or Go S:** choose **Set up again** and tick the DualSense box.
+- **No sound from a DualSense controller's speaker on a Deck or Legion Go:** choose **Set up again** and tick the DualSense box.
 - **Your device doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
 - **The game won't start after you moved its folder:** move it back, or open START-HERE and pick it again.
 

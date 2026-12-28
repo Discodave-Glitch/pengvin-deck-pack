@@ -26,12 +26,11 @@ ID=; ID_LIKE=; PRETTY_NAME=; [[ ! -r $SYS/etc/os-release ]] || . "$SYS/etc/os-re
 product=$(cat "$SYS/sys/class/dmi/id/product_name" 2>/dev/null) || product=
 family=$(cat "$SYS/sys/class/dmi/id/product_family" 2>/dev/null) || family=
 version=$(cat "$SYS/sys/class/dmi/id/product_version" 2>/dev/null) || version=
-go_s=
+go=
 case "$product|$family|$version" in
     Jupiter*|Galileo*) real=deck ;;
     Fremont*) real=machine ;;
-    *"Legion Go S"*|83L3*|83N6*|83Q2*|83Q3*) real=legion go_s=1 ;;
-    *"Legion Go"*) real=legion ;;
+    *"Legion Go"*|83E1*|83L3*|83N0*|83N1*|83N6*|83Q2*|83Q3*) real=legion go=1 ;;
     *) real=pc ;;
 esac
 DEVICE=${DEVICE:-$real}
@@ -46,10 +45,10 @@ done
 # A PC with an NVIDIA card often has small AMD graphics in its processor too.
 gpu=none; if (( nvidia && (!amd || vram < 3500) )) && [[ $real == pc ]]; then gpu=nvidia; elif (( amd )); then gpu=amd; fi
 box=; [[ $ID != steamos && ! -e $SYS/run/ostree-booted ]] || box=1
-[[ -n "$box" ]] || go_s=   # those settings are applied in the build box
-tuned=; if [[ $DEVICE == deck || ( $DEVICE == legion && -n "$go_s" ) ]]; then tuned=1; fi   # the Deck settings suit the Legion Go S too
+[[ -n "$box" ]] || go=   # those settings are applied in the build box
+tuned=; if [[ $DEVICE == deck || ( $DEVICE == legion && -n "$go" ) ]]; then tuned=1; fi   # the Deck settings suit a Legion Go too
 in_box(){ if [[ -n "$box" ]]; then distrobox enter -n pengvin -- "$@"; else "$@"; fi; }
-if [[ ${1:-} == --detect ]]; then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$real" "$gpu" "$vram" "${box:-0}" "$PRETTY_NAME" "${go_s:-0}"; exit; fi
+if [[ ${1:-} == --detect ]]; then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$real" "$gpu" "$vram" "${box:-0}" "$PRETTY_NAME" "${go:-0}"; exit; fi
 
 if [[ -z "${PACK_AWAKE:-}${CHECK:-}" ]] && command -v systemd-inhibit >/dev/null; then
     ( exec systemd-inhibit --what=idle:sleep --who="PengVIn Setup" --why="Installing" tail --pid=$$ -f /dev/null ) >/dev/null 2>&1 &
@@ -93,6 +92,14 @@ admin(){ if [[ -n "${PACK_TEST_ROOT:-}" ]]; then command $PACK_TEST_ROOT "$@"; e
 missing=()
 if [[ -n "$box" ]]; then
     for c in distrobox podman git curl python3; do command -v "$c" >/dev/null || problem tools "$c is missing. Update the system, then try again."; done
+    # Podman makes the build box. If its processes were killed it refuses everything until it's reset or the device restarts.
+    stuck(){ [[ "$("$1" ps 2>&1 </dev/null)" == *"invalid internal status"* ]]; }
+    for p in "$(command -v podman)" "$HOME/.local/share/podman-static/bin/podman"; do
+        [[ -x "$p" ]] && stuck "$p" || continue
+        echo "Podman is stuck. Resetting it."; "$p" system migrate </dev/null || true
+        # A box that was already there only starts again after a restart.
+        if stuck "$p" || "$p" container exists pengvin; then problem podman "Podman, which builds PengVIn, got stuck."; fi
+    done
 else
     case $kind in
     debian)
