@@ -165,20 +165,30 @@ start_radicle(){
     if [[ -n "$UI" ]]; then rad_pw rad node start </dev/null || return 1; else rad node start || return 1; fi
     for _ in {1..20}; do rad node status --only nid >/dev/null 2>&1 && return 0; sleep 1; done; return 0
 }
+# Now and then it gets stuck instead of catching up, and a fresh start gets the download moving.
+restart_radicle(){
+    [[ -z "${PACK_TEST_HOST:-}" ]] || return 0
+    echo "The download is stuck. Restarting Radicle."
+    timeout -k 2 15 rad node stop >/dev/null 2>&1 </dev/null || true
+    for _ in {1..5}; do pgrep -u "$(id -u)" -x radicle-node >/dev/null || break; sleep 1; done
+    if pgrep -u "$(id -u)" -x radicle-node >/dev/null; then pkill -KILL -u "$(id -u)" -x radicle-node || true; sleep 1; fi
+    start_radicle && radicle_settle 180
+}
 # Radicle can report success without reaching anyone. The updater then answers with the build already here.
 sync_failed(){ grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
 synclog=$(mktemp) || problem space "Couldn't write a temporary file. The drive may be full."
 trap 'rm -f -- "$synclog"' EXIT
 code=0 tip= not_updated=
-if start_radicle; then tries="1 2 3"; [[ -n "${PACK_TEST_HOST:-}" ]] || radicle_settle || true; elif [[ -z "$(build_id)" || -z "${SKIP_UPDATE:-}" ]]; then problem passphrase "Radicle didn't start. The passphrase may be wrong."; else tries=; code=1; fi
+if start_radicle; then tries="1 2 3"; [[ -n "${PACK_TEST_HOST:-}" ]] || radicle_settle 180 || restart_radicle || true; elif [[ -z "$(build_id)" || -z "${SKIP_UPDATE:-}" ]]; then problem passphrase "Radicle didn't start. The passphrase may be wrong."; else tries=; code=1; fi
 for try in $tries; do
     code=0; tip=$( { nightly --check --refresh --unstable 2>&1 1>&3 | tee "$synclog" >&2; } 3>&1 | tail -1) || code=$?
     if (( code == 0 )); then
-        if [[ "$(build_id)" != "$tip" ]]; then echo "Installing build ${tip:0:8}."; nightly --update --unstable || code=$?
+        if [[ "$(build_id)" != "$tip" ]]; then [[ -z "$UI" ]] || echo "@@LINKED"; echo "Installing build ${tip:0:8}."; nightly --update --unstable || code=$?
         elif sync_failed; then code=20; fi
     fi
     (( code == 20 )) || break
-    echo "Network trouble, attempt $try of 3."; sleep "${PACK_TEST_WAIT:-10}"
+    echo "Network trouble, attempt $try of 3."; (( try < 3 )) || break
+    sleep "${PACK_TEST_WAIT:-10}"; restart_radicle || true
 done
 (( code != 14 )) || problem updating "Another PengVIn update is already running, so this one couldn't start."
 if (( code )) && [[ -n "$(build_id)" ]]; then

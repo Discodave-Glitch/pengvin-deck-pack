@@ -136,7 +136,7 @@ class App:
         icon = HERE / "icon.png"
         if icon.exists(): self.win.set_icon_from_file(str(icon))
         self.body = box(); self.body.connect("draw", self.draw); view = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER); view.add(self.body); self.win.add(view)   # the sea is painted behind the page
-        self.proc = None; self.last = ("", None); self.log = []; self.sail = None; self.x = 0.0; self.arriving = False; self.show_boat = True; self.sea = 120; self.stopped = False
+        self.proc = None; self.last = ("", None); self.linked = False; self.log = []; self.sail = None; self.x = 0.0; self.arriving = False; self.show_boat = True; self.sea = 120; self.stopped = False
         try: self.saved = json.loads(SAVED.read_text())
         except Exception: self.saved = {}
         d = subprocess.run(["bash", str(HERE / "engine.sh"), "--detect"], capture_output=True, text=True).stdout.rstrip("\n").split("\t")
@@ -353,6 +353,7 @@ class App:
             if l.startswith("@@"):
                 k, _, v = l[2:].partition(" ")
                 if k == "STEP" and not self.last[0]: self.at(int(v))
+                elif k == "LINKED" and not self.last[0]: self.linked = True; self.counted(); self.alive()
                 elif k == "PROBLEM": self.problem = v.split("|", 1)
                 elif k == "ASK": self.asked(*v.split("|", 1))
                 elif k == "RESULT": a, _, b = v.partition(" "); self.result[a] = b
@@ -389,20 +390,24 @@ class App:
         if not PENGVIN.exists():
             try: UNFINISHED.parent.mkdir(exist_ok=True); UNFINISHED.touch()
             except OSError: pass
-        self.part = self.x = 0.0; self.now = 0; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
+        self.part = self.x = 0.0; self.now = 0; self.linked = False; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
     def at(self, n):
         if n != getattr(self, "now", 0): self.part, self.parts = 0.0, ""
-        self.now = n; [d.get_style_context().remove_class(c) for d in self.dots for c in ("ok", "num", "todo")]
-        for i, d in enumerate(self.dots, 1): d.set_text("✓" if i < n else str(i)); d.get_style_context().add_class("ok" if i < n else "num" if i == n else "todo")
-        self.sub.set_text(SAY[n - 1][1]); self.count.set_text(f"Step {n} of 7"); self.counted()
+        self.now = n; self.counted()
         if n == 3 and not self.part: self.sail = .3   # it creeps along until there's a count
         self.alive()
     def counted(self, some=0, total=1):
         """How far through this step it is. Some steps count more than once, so it never goes backwards, and only the next step means finished."""
-        part = min(some / total, .99); n = self.now
+        part = min(some / total, .99); n = self.now; first = part and not self.part
         if part and part >= self.part: self.parts = f"Step {n} of 7, part {some:,} of {total:,}."
         self.part = max(self.part, part); a, b = SAIL[n - 1:n + 1]; self.sail = a + (b - a) * self.part
-        self.title.set_text(SAY[n - 1][0] + (f"  {self.part * 100:.0f}%" if self.part else "")); self.bar.set_fraction(self.part); self.bar.set_opacity(1 if self.part else 0)
+        getting = n == 3 and not self.part; lit = 2 if getting else n   # building starts with the first count, and until then it's still getting PengVIn
+        for i, d in enumerate(self.dots, 1):
+            c = d.get_style_context(); [c.remove_class(x) for x in ("ok", "num", "todo")]
+            d.set_text("✓" if i < lit else str(i)); c.add_class("ok" if i < lit else "num" if i == lit else "todo")
+        self.sub.set_text(SAY[lit - 1][1]); self.count.set_text(f"Step {lit} of 7")
+        self.title.set_text(("Downloading PengVIn" if self.linked else "Connecting to PengVIn") if getting else SAY[n - 1][0] + (f"  {self.part * 100:.0f}%" if self.part else "")); self.bar.set_fraction(self.part); self.bar.set_opacity(1 if self.part else 0)
+        if first and n == 3: self.alive()   # so it stops saying it is downloading
     def alive(self):
         """Says it's fine only while the machine is busy or something was heard lately."""
         if not self.proc or self.last[0] or self.sail is None or self.arriving: return True
@@ -412,6 +417,7 @@ class App:
         mins = int((now - self.began) / 60); quiet = now - self.heard; so_far = f"{mins} minute{'s' * (mins != 1)} so far." if mins else ""
         if quiet > 300: say = "It's gone quiet. Check the internet connection, or press <b>Show details</b> to see where it is."
         elif self.now in (3, 4) and self.part: say = f"Still working, everything's fine. {so_far}\n{self.parts} {'The biggest parts of this step come last.' if self.now == 3 else 'It can stay on one number for a few minutes.'}"
+        elif self.now == 3: say = f"{'Connected, and downloading now.' if self.linked else 'Connecting can take 10 minutes or more.'} Leave it running. {so_far}"
         else: say = f"Still working, everything's fine. {so_far}"
         self.word.set_markup(say); return True
     def progress(self, n):
