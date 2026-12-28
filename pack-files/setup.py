@@ -18,6 +18,7 @@ SAY = [("Checking everything", "Making sure it's all ready."), ("Getting PengVIn
        ("Adding shortcuts", "The game and PengVIn Launcher, with their pictures.")]
 VRAM = ["Press <b>Power off</b> below", "Hold <b>Volume Up</b> and press <b>Power</b>", "Choose <b>Setup Utility</b>, then <b>Advanced</b>",
         "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>", "Choose <b>Save &amp; Exit</b>, then open START-HERE again"]
+VRAM_GO_S = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b> or <b>6G</b>. It may be under Display Settings", "Save and exit, then open START-HERE again"]
 WIFI = ["Check the internet connection", "Press <b>Try again</b>. It carries on from here"]
 RETRY = ["Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]
 # code: (title, what to do)
@@ -132,7 +133,7 @@ class App:
         try: self.saved = json.loads(SAVED.read_text())
         except Exception: self.saved = {}
         d = subprocess.run(["bash", str(HERE / "engine.sh"), "--detect"], capture_output=True, text=True).stdout.rstrip("\n").split("\t")
-        self.real, self.gpu, self.vram, self.box, self.distro = d if len(d) == 5 else ("pc", "none", "0", "0", "Linux")
+        self.real, self.gpu, self.vram, self.box, self.distro, go_s = d if len(d) == 6 else ("pc", "none", "0", "0", "Linux", "0"); self.go_s = go_s == "1"
         self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config()}; self.pw = ""; self.result = {}
         self.start(); self.win.show_all(); GLib.timeout_add(40, self.tick); GLib.timeout_add(3000, self.alive)
 
@@ -195,11 +196,12 @@ class App:
                               ("Set up again", "Puts the pack's own settings back. Yours are saved first.", self.device)):
             b = Gtk.Button(); b.add(box(True, 4, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
         self.page("PengVIn is installed", "What would you like to do?", box(True, 14, *rows), [("Close", self.quit)], [("Play", self.play)])
+    def tuned(self, dev): return dev == "deck" or (dev == "legion" and self.go_s)   # who gets the pack's own handheld settings
     def fixes(self):
         dev = self.saved.get("device") or self.real
         def go(**o): self.o = {"DEVICE": dev, "GAME": self.game_in_config(), **o}; self.check_device()
         items = [("Shortcuts or pictures are missing", "Adds them again. Your settings stay as they are.", lambda: go(KEEP_SETTINGS="1"))]
-        if dev == "deck":
+        if self.tuned(dev):
             items = [("Sound crackles", "Puts the pack's settings and sound fix back, and checks they're on.", go),
                      ("My PS5 controller's speaker is silent", "Same, but without the line that switches the speaker off.", lambda: go(DUALSENSE="1"))] + items
         items.append(("Something else", "Makes a log you can post on the GitHub page.", self.report)); rows = []
@@ -210,7 +212,7 @@ class App:
         self.o = {"DEVICE": self.o.get("DEVICE", self.real), "GAME": self.o.get("GAME", "")}
         def pick(k): self.o["DEVICE"] = k
         own = "PengVIn's own settings"
-        c = self.picks((("deck", "Steam Deck", "Tuned Deck settings"), ("machine", "Steam Machine", own), ("legion", "Legion Go", own), ("pc", "Linux PC", "Settings to suit your graphics card")), self.o["DEVICE"], pick)
+        c = self.picks((("deck", "Steam Deck", "Tuned Deck settings"), ("machine", "Steam Machine", own), ("legion", "Legion Go", "Our Steam Deck settings" if self.go_s else own), ("pc", "Linux PC", "Settings to suit your graphics card")), self.o["DEVICE"], pick)
         self.page("What are you installing on?", f"This looks like a <b>{NAMES[self.real]}</b>{(' running ' + esc(self.distro)) if self.real == 'pc' and self.distro else ''}. Unofficial, fan-made. You need your own copy of the game.", box(True, 20, c), [("Close", self.quit)], [("Continue", self.device_done)], art=False)
     def device_done(self):
         if self.o["DEVICE"] == self.real: return self.check_device()
@@ -307,7 +309,7 @@ class App:
         if have and rad and subprocess.run([rad, "node", "status", "--only", "nid"], capture_output=True).returncode == 0: self.pw = ""; return self.install()
         a, b = Gtk.Entry(visibility=False), Gtk.Entry(visibility=False); msg = label("", "small"); kids = [a] if have else [label("Passphrase"), a, label("Type it again"), b]
         ds = Gtk.CheckButton(); ds.add(label("I use a PS5 controller (DualSense)", "small"))
-        if self.o["DEVICE"] == "deck" and not self.o.get("KEEP_SETTINGS"): kids.append(ds)
+        if self.tuned(self.o["DEVICE"]) and not self.o.get("KEEP_SETTINGS"): kids.append(ds)
         def go(*_):
             if not have and (len(a.get_text()) < 6 or a.get_text() != b.get_text()): return msg.set_text("They need to match, and be 6 or more characters.")
             self.pw = a.get_text()
@@ -415,6 +417,7 @@ class App:
         self.x = keep; self.title, self.sub = self.body.get_children()[0].get_children(); foot = self.body.get_children()[-1]; foot.pack_start(self.count, False, False, 8); self.count.show(); self.at(n)
     def trouble(self, code, text):
         self.text = None; title, todo = PROBLEMS.get(code, ("It stopped", RETRY)); again = ("Try again", self.again); left = [("Close", self.quit), ("Report a problem", self.report)]
+        if code == "vram" and self.go_s: todo = VRAM_GO_S
         if code == "vram": again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
         elif code == "passphrase": again = ("Try again", self.passphrase)

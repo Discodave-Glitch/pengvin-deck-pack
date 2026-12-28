@@ -26,9 +26,11 @@ ID=; ID_LIKE=; PRETTY_NAME=; [[ ! -r $SYS/etc/os-release ]] || . "$SYS/etc/os-re
 product=$(cat "$SYS/sys/class/dmi/id/product_name" 2>/dev/null) || product=
 family=$(cat "$SYS/sys/class/dmi/id/product_family" 2>/dev/null) || family=
 version=$(cat "$SYS/sys/class/dmi/id/product_version" 2>/dev/null) || version=
+go_s=
 case "$product|$family|$version" in
     Jupiter*|Galileo*) real=deck ;;
     Fremont*) real=machine ;;
+    *"Legion Go S"*|83L3*|83N6*|83Q2*|83Q3*) real=legion go_s=1 ;;
     *"Legion Go"*) real=legion ;;
     *) real=pc ;;
 esac
@@ -44,8 +46,10 @@ done
 # A PC with an NVIDIA card often has small AMD graphics in its processor too.
 gpu=none; if (( nvidia && (!amd || vram < 3500) )) && [[ $real == pc ]]; then gpu=nvidia; elif (( amd )); then gpu=amd; fi
 box=; [[ $ID != steamos && ! -e $SYS/run/ostree-booted ]] || box=1
+[[ -n "$box" ]] || go_s=   # those settings are applied in the build box
+tuned=; if [[ $DEVICE == deck || ( $DEVICE == legion && -n "$go_s" ) ]]; then tuned=1; fi   # the Deck settings suit the Legion Go S too
 in_box(){ if [[ -n "$box" ]]; then distrobox enter -n pengvin -- "$@"; else "$@"; fi; }
-if [[ ${1:-} == --detect ]]; then printf '%s\t%s\t%s\t%s\t%s\n' "$real" "$gpu" "$vram" "${box:-0}" "$PRETTY_NAME"; exit; fi
+if [[ ${1:-} == --detect ]]; then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$real" "$gpu" "$vram" "${box:-0}" "$PRETTY_NAME" "${go_s:-0}"; exit; fi
 
 if [[ -z "${PACK_AWAKE:-}${CHECK:-}" ]] && command -v systemd-inhibit >/dev/null; then
     ( exec systemd-inhibit --what=idle:sleep --who="PengVIn Setup" --why="Installing" tail --pid=$$ -f /dev/null ) >/dev/null 2>&1 &
@@ -67,7 +71,7 @@ if [[ ! -x "$pengvin" ]]; then
     free=$(df -Pk "$HOME" | awk 'NR==2{print int($4/1048576)}')
     (( free >= ${PACK_TEST_NEED:-40} )) || problem space "Only ${free} GB free on the drive with your home folder. The install needs 40 GB."
 fi
-if [[ $DEVICE == deck ]] && (( vram > 0 && vram < 3500 )); then problem vram "Graphics memory is set to $(( (vram+512)/1024 )) GB. The Deck settings need 4 GB."; fi
+if [[ $DEVICE == deck || ( -n "$tuned" && -z "$KEEP_SETTINGS" ) ]] && (( vram > 0 && vram < 3500 )); then problem vram "Graphics memory is set to $(( (vram+512)/1024 )) GB. These settings need 4 GB."; fi
 if [[ $gpu == nvidia && -z "$NVIDIA_OK" ]]; then
     ask nvidia "NVIDIA is early testing: it can freeze or restart the whole PC, and this pack hasn't been tested on it. Try it anyway?" || problem nvidia-no "Stopped, because NVIDIA support is only early testing."
 fi
@@ -180,7 +184,7 @@ in_box "$pengvin" --version || problem build "The installed build doesn't start.
 
 step 4 "Graphics driver"
 if [[ $gpu != nvidia ]]; then
-    want=(mesa fsr4); [[ $DEVICE != deck ]] || want+=(xefg)
+    want=(mesa fsr4); [[ -z "$tuned" ]] || want+=(xefg)
     in_box "$pengvin" setup "${want[@]}" || problem driver "The graphics driver step didn't finish."
 else echo "NVIDIA: using the driver this PC already has."; fi
 
@@ -196,7 +200,7 @@ s = open(sys.argv[1]).read(); g = os.environ["GAME"]
 open(sys.argv[2], "w").write(re.sub(r'(?m)^game = .*$', lambda m: f'game = "{g}"', s, count=1))
 PY
     profiles=(); set_preset=
-elif [[ $DEVICE == deck ]]; then
+elif [[ -n "$tuned" ]]; then
     PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$synclog"
     (( ! PIPESTATUS[0] )) || { why=$(sed -nE 's/^ *problem +//p' "$synclog" | head -1); problem missing "${why:-The settings were not accepted by PengVIn.}"; }
     new=; preset=recommended
