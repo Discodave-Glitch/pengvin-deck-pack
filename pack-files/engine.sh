@@ -165,15 +165,7 @@ start_radicle(){
     if [[ -n "$UI" ]]; then rad_pw rad node start </dev/null || return 1; else rad node start || return 1; fi
     for _ in {1..20}; do rad node status --only nid >/dev/null 2>&1 && return 0; sleep 1; done; return 0
 }
-# Now and then it gets stuck instead of catching up, and a fresh start gets the download moving.
-restart_radicle(){
-    [[ -z "${PACK_TEST_HOST:-}" ]] || return 0
-    echo "The download is stuck. Restarting Radicle."
-    timeout -k 2 15 rad node stop >/dev/null 2>&1 </dev/null || true
-    for _ in {1..5}; do pgrep -u "$(id -u)" -x radicle-node >/dev/null || break; sleep 1; done
-    if pgrep -u "$(id -u)" -x radicle-node >/dev/null; then pkill -KILL -u "$(id -u)" -x radicle-node || true; sleep 1; fi
-    start_radicle && radicle_settle 180
-}
+restart_radicle(){ [[ -z "${PACK_TEST_HOST:-}" ]] || return 0; radicle_stop; start_radicle && radicle_settle 180; }
 # Radicle can report success without reaching anyone. The updater then answers with the build already here.
 sync_failed(){ grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
 synclog=$(mktemp) || problem space "Couldn't write a temporary file. The drive may be full."

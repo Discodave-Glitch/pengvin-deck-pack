@@ -13,3 +13,10 @@ radicle_settle(){
     done
     [[ -z "$told" ]] || echo "Radicle is ready."
 }
+# Now and then Radicle gets stuck instead of catching up, and a fresh start gets the download moving.
+radicle_stop(){
+    echo "The download is stuck. Restarting Radicle."
+    timeout -k 2 15 rad node stop >/dev/null 2>&1 </dev/null || true
+    for _ in {1..5}; do pgrep -u "$(id -u)" -x radicle-node >/dev/null || return 0; sleep 1; done
+    pkill -KILL -u "$(id -u)" -x radicle-node || true; sleep 1
+}

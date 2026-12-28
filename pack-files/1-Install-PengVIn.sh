@@ -72,9 +72,8 @@ if [[ ! -f "$RAD_HOME/keys/radicle.pub" ]];then
     rad auth --alias pengvin-deck 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1
 fi
 step "Starting Radicle node"
-if ! rad node status --only nid >/dev/null 2>&1;then
-    rad node start 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1 || rad node status --only nid >/dev/null || exit 21   # the passphrase, not the internet
-fi
+start_node(){ rad node status --only nid >/dev/null 2>&1 || rad node start 9>&- >"${RAD_TTY:-/dev/tty}" 2>&1 || rad node status --only nid >/dev/null; }
+start_node || exit 21   # the passphrase, not the internet
 if [[ ! -e "$project" ]];then
     step "Finding PengVIn peers and waiting for the connection"
     peers=(
@@ -102,13 +101,13 @@ if [[ ! -e "$project" ]];then
         if (cd "$local_dir" && timeout 120 rad checkout --no-confirm "$rid" 9>&-) && git -C "$local_dir/PengVIn" rev-parse -q --verify HEAD >/dev/null && [[ -f "$local_dir/PengVIn/install.sh" ]];then ready_dir="$local_dir"
         else echo "That copy isn't complete. Downloading it instead.";rm -rf -- "$local_dir";fi
     fi
-    # Prefer explicit project peers before spending time on general discovery.
-    dedicated=z6MkoD4tKh4U8QKLQi5c91QMrAPJNVKsXEmfXEWHnZN5YenP@hkm0b4ywrts.sn.mynetname.net:8776
-    for round in 1 2;do
+    # Ask the big public servers first, then the project's own, which is sometimes down.
+    dedicated=z6MkoD4tKh4U8QKLQi5c91QMrAPJNVKsXEmfXEWHnZN5YenP@seed.pengvin.dev:8776
+    for round in 1 2 3;do
         [[ -z "$ready_dir" ]] || break
-        ((round == 1)) || echo "Trying again."
-        radicle_settle || true
-        for peer in "$dedicated" "${peers[0]}" "${peers[1]}";do
+        ((round == 1)) || { radicle_stop; start_node || exit 21; }
+        radicle_settle 180 || { radicle_stop; start_node || exit 21; radicle_settle 180 || true; }
+        for peer in "${peers[0]}" "${peers[1]}" "$dedicated";do
             echo "Trying direct project fetch from ${peer#*@}"
             if timeout 40s rad node connect --timeout 30s "$peer";then
                 sleep 6

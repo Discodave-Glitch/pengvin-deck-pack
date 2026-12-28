@@ -417,6 +417,7 @@ class App:
         mins = int((now - self.began) / 60); quiet = now - self.heard; so_far = f"{mins} minute{'s' * (mins != 1)} so far." if mins else ""
         if quiet > 300: say = "It's gone quiet. Check the internet connection, or press <b>Show details</b> to see where it is."
         elif self.now in (3, 4) and self.part: say = f"Still working, everything's fine. {so_far}\n{self.parts} {'The biggest parts of this step come last.' if self.now == 3 else 'It can stay on one number for a few minutes.'}"
+        elif self.now == 2: say = f"This can take 10 minutes or more. Leave it running. {so_far}"
         elif self.now == 3: say = f"{'Connected, and downloading now.' if self.linked else 'Connecting can take 10 minutes or more.'} Leave it running. {so_far}"
         else: say = f"Still working, everything's fine. {so_far}"
         self.word.set_markup(say); return True
