@@ -2,6 +2,6 @@
 Type=Application
 Name=START HERE - PengVIn Setup
 Comment=Unofficial, fan-made setup for PengVIn
-Exec=python3 -I -c "import os,sys; os.chdir(os.path.dirname(sys.argv[1])); os.execvp('bash',['bash','START-HERE.sh'])" %k
+Exec=python3 -I -c "import os,shutil,sys; os.chdir(os.path.dirname(sys.argv[1])); os.path.exists('pack-files/setup.py') and os.execvp('bash',['bash','START-HERE.sh']); m='The other setup files are missing. Right-click the zip and choose Extract, then open START-HERE from the new folder. Keep it in that folder.'; [os.execvp(c[0],c) for c in (['kdialog','--title','PengVIn Setup','--msgbox',m],['zenity','--info','--title=PengVIn Setup','--text='+m],['notify-send','PengVIn Setup',m]) if shutil.which(c[0])]" %k
 Icon=system-software-install
 Terminal=false
