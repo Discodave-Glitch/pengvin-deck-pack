@@ -35,6 +35,7 @@ PROBLEMS = {
     "distro": ("This Linux isn't supported yet", ["Nothing was installed or changed"]),
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
     "updating": ("PengVIn is already updating", ["Restart your device, then go to Desktop Mode", "Don't open PengVIn. Open START-HERE again"]),
+    "sound": ("The sound files couldn't be repaired", ["Check the internet connection", "Restart your device, go to Desktop Mode and open START-HERE again", "Still stuck? Press <b>Report a problem</b>"]),
     "starter": ("The shortcuts couldn't be finished", RETRY),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
@@ -200,7 +201,7 @@ class App:
         def go(**o): self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config(), **o}; self.check_device()
         rows = []
         for text, sub, fn in (("Update PengVIn", "Gets the newest version. Your settings stay as they are.", lambda: go(KEEP_SETTINGS="1")),
-                              ("Fix a problem", "Crackling sound, a quiet controller, missing shortcuts and more.", self.fixes),
+                              ("Fix a problem", "No sound, crackling, a quiet controller, missing shortcuts and more.", self.fixes),
                               ("Set up again", "Puts the pack's own settings back. Yours are saved first.", self.device)):
             b = Gtk.Button(); b.add(box(True, 4, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
         self.page("PengVIn is installed", "What would you like to do?", box(True, 14, *rows), [("Close", self.quit)], [("Play", self.play)])
@@ -212,10 +213,18 @@ class App:
         if self.tuned(dev):
             items = [("Sound crackles", "Puts the pack's settings and sound fix back, and checks they're on.", go),
                      ("My PS5 controller's speaker is silent", "Same, but without the line that switches the speaker off.", lambda: go(DUALSENSE="1"))] + items
+        items.insert(0, ("No sound at all", "Checks the sound files PengVIn uses and puts back any that are damaged.", self.sound))
         items.append(("Something else", "Makes a log you can post on the GitHub page.", self.report)); rows = []
         for text, sub, fn in items:
             b = Gtk.Button(); b.add(box(True, 3, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
         self.page("What's wrong?", "", box(True, 10, *rows), [("Back", self.menu)])
+    def sound(self):
+        self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config()}; self.result = {}
+        self.page("Repairing the sound", "This can take a few minutes. It may ask for your password on a PC.", None, [("Stop", self.quit)]); self.run("sound", self.sounded)
+    def sounded(self):
+        r = self.result; todo = ["Press <b>Play</b> and see if there's sound", "Still silent? Open <b>PengVIn Launcher</b>, then <b>Settings</b> and <b>General</b>. Check <b>Mute</b> is off and set <b>Speakers</b> to <b>Stereo</b>", "If that doesn't help, press <b>Report a problem</b>"]
+        if r.get("sound_output") == "none": todo.insert(0, "Your device has no sound output switched on. Pick your TV or speakers in its <b>sound settings</b> first")
+        self.page("The sound files are fine now", "An old sound setting was taken out too. Your settings were saved first." if r.get("sound_setting") else "Your settings stay as they were.", card(*(row(str(i + 1), t) for i, t in enumerate(todo))), [("Close", self.quit), ("Report a problem", self.report)], [("Play", self.play)])
     def device(self):
         self.o = {"DEVICE": self.o.get("DEVICE", self.real), "GAME": self.o.get("GAME", "")}
         def pick(k): self.o["DEVICE"] = k
@@ -441,7 +450,8 @@ class App:
         elif code in ("podman", "updating", "nvidia-no", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
     def again(self):
-        if self.last[0]: self.run(*self.last)
+        if self.last[0] == "sound": self.sound()
+        elif self.last[0]: self.run(*self.last)
         else: self.install()
     def done(self):
         self.text = None; r = self.result; steam = r.get("steam") == "yes"; self.saved = {"device": self.o["DEVICE"], "done": True}
@@ -477,7 +487,7 @@ class App:
         try: return (HERE / "logs/last.log").read_text().splitlines()
         except OSError: return []
     def save_log(self):
-        if self.last[0]: return
+        if self.last[0] not in ("", "sound"): return
         try: (HERE / "logs").mkdir(exist_ok=True); (HERE / "logs/last.log").write_text(self.clean("\n".join(self.log)))
         except OSError: pass
     def report(self):

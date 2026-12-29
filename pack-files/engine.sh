@@ -19,6 +19,7 @@ note(){ [[ -z "$UI" ]] || printf '@@RESULT %s\n' "$*"; }
 problem(){ [[ -z "$UI" ]] || printf '@@PROBLEM %s|%s\n' "$1" "$2"; printf '\nSTOPPED: %s\nFix that, then open START-HERE again. It carries on from where it got to.\n' "$2"; exit 1; }
 ask(){ local a; if [[ -n "$UI" ]]; then printf '@@ASK %s|%s\n' "$1" "$2"; else printf '%s [y/n] ' "$2"; fi; read -r a <&4 && [[ $a == y* ]]; }
 build_id(){ [[ ! -x "$pengvin" ]] || sed -nE 's/^unstable ([a-f0-9]{40})$/\1/p' "$data/current/channel" 2>/dev/null; }
+admin(){ if [[ -n "${PACK_TEST_ROOT:-}" ]]; then command $PACK_TEST_ROOT "$@"; elif [[ -n "$UI" ]] && command -v pkexec >/dev/null; then pkexec "$@"; else sudo "$@"; fi; }
 rad_pw(){ if [[ -n "$pw" ]]; then RAD_PASSPHRASE="$pw" "$@"; else "$@"; fi; }
 
 # What is this machine?
@@ -71,6 +72,7 @@ if [[ ! -x "$pengvin" ]]; then
     free=$(df -Pk "$HOME" | awk 'NR==2{print int($4/1048576)}')
     (( free >= ${PACK_TEST_NEED:-40} )) || problem space "Only ${free} GB free on the drive with your home folder. The install needs 40 GB."
 fi
+if [[ "${CHECK:-}" == sound ]]; then [[ -x "$pengvin" ]] || problem build "PengVIn isn't installed yet."; . "$pack/fix-sound.sh"; fix_sound; exit 0; fi
 if [[ $DEVICE == deck || ( -n "$tuned" && -z "$KEEP_SETTINGS" ) ]] && (( vram > 0 && vram < 3500 )); then problem vram "Graphics memory is set to $(( (vram+512)/1024 )) GB. These settings need 4 GB."; fi
 if [[ $gpu == nvidia && -z "$NVIDIA_OK" ]]; then
     ask nvidia "NVIDIA is early testing: it can freeze or restart the whole PC, and this pack hasn't been tested on it. Try it anyway?" || problem nvidia-no "Stopped, because NVIDIA support is only early testing."
@@ -89,7 +91,6 @@ GAME="${GAME%/}"
 [[ "${CHECK:-}" != game ]] || exit 0
 
 step 2 "Tools and PengVIn's source"
-admin(){ if [[ -n "${PACK_TEST_ROOT:-}" ]]; then command $PACK_TEST_ROOT "$@"; elif [[ -n "$UI" ]] && command -v pkexec >/dev/null; then pkexec "$@"; else sudo "$@"; fi; }
 missing=()
 if [[ -n "$box" ]]; then
     for c in distrobox podman git curl python3; do command -v "$c" >/dev/null || problem tools "$c is missing. Update the system, then try again."; done

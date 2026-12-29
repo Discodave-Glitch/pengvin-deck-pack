@@ -83,6 +83,7 @@ The window says what happened and what to do. Press **Try again** once you've fi
 - **It stops while downloading PengVIn:** it tries Radicle first, then a normal web download from `oak.radicle.garden`. If both fail, wait a few minutes and try again. Some internet providers block them, and a phone hotspot or VPN can get past that.
 - **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
 - **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
+- **The game has no sound at all:** open START-HERE, choose **Fix a problem**, then **No sound at all**. It checks the sound files PengVIn uses and puts back any that are damaged.
 - **No sound from a DualSense controller's speaker on a Deck, Legion Go or ROG Ally:** choose **Set up again** and tick the DualSense box.
 - **Your device doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
 - **The game won't start after you moved its folder:** move it back, or open START-HERE and pick it again.
