@@ -114,6 +114,10 @@ if [[ ! -e "$project" ]];then
                 if fetch_project --seed "${peer%@*}";then break 2;fi
             fi
         done
+        echo "None of those worked. Trying a normal web download."
+        web_dir=$(mktemp -d "$root/clone.XXXXXXXX")
+        if web_source "$web_dir/PengVIn" 9>&-;then ready_dir="$web_dir";break;fi
+        rm -rf -- "$web_dir"
         for peer in "${peers[@]:2}"; do
             timeout 30s rad node connect --timeout 20s "$peer" || true
         done
@@ -135,7 +139,8 @@ if [[ ! -e "$project" ]];then
 fi
 step "Checking project identity and checkout"
 cd "$project"
-rad inspect --delegates |grep -F "$delegate" || { echo "Expected project delegate not found.";exit 1; }
+# A copy from the web had its signature checked when it was downloaded.
+[[ "$(git config pengvin-setup.signed)" == "$(git rev-parse HEAD)" ]] || rad inspect --delegates |grep -F "$delegate" || { echo "Expected project delegate not found.";exit 1; }
 commit=$(git rev-parse HEAD)
 [[ "$commit" == "$(cat "$root/managed-clone")" ]] || { echo "Checkout has changed. Stopping for review.";exit 1; }
 git diff --quiet HEAD -- || { echo "Tracked files changed. Leaving them untouched.";exit 1; }

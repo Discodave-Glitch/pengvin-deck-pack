@@ -157,7 +157,8 @@ step 3 "Newest PengVIn"
 # Each compile job can take 4 GB or more, so match them to the memory: 2 on a Deck, more on a bigger PC.
 jobs=$(( $(awk '/^MemTotal:/{print $2}' "${PACK_TEST_MEMINFO:-/proc/meminfo}") / 4500000 )); cores=$(nproc)
 (( jobs >= 2 )) || jobs=2; (( jobs <= cores )) || jobs=$cores
-nightly(){ (cd "$project" && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$jobs} CARGO_TERM_PROGRESS_WHEN=always CARGO_TERM_PROGRESS_WIDTH=120 bash ./install.sh "$@" ${PACK_TEST_HOST:+"--host=$PACK_TEST_HOST"}); }
+installer="$project/install.sh"
+nightly(){ (cd "$project" && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$jobs} CARGO_TERM_PROGRESS_WHEN=always CARGO_TERM_PROGRESS_WIDTH=120 bash "$installer" "$@" ${PACK_TEST_HOST:+"--host=$PACK_TEST_HOST"}); }
 start_radicle(){
     [[ -z "${PACK_TEST_HOST:-}" ]] || return 0
     rad node status --only nid >/dev/null 2>&1 && return 0
@@ -167,9 +168,12 @@ start_radicle(){
 }
 restart_radicle(){ [[ -z "${PACK_TEST_HOST:-}" ]] || return 0; radicle_stop; start_radicle && radicle_settle 180; }
 # Radicle can report success without reaching anyone. The updater then answers with the build already here.
-sync_failed(){ grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
+# Newer ones check that for themselves, and can use the web instead.
+has_web(){ grep -q '^https_seed=' "$installer"; }
+sync_failed(){ ! has_web && grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
 synclog=$(mktemp) || problem space "Couldn't write a temporary file. The drive may be full."
-trap 'rm -f -- "$synclog"' EXIT
+web=$(mktemp -d) || problem space "Couldn't write a temporary file. The drive may be full."
+new=; trap 'rm -rf -- "$synclog" "$web" ${new:+"$new"}' EXIT
 code=0 tip= not_updated=
 if start_radicle; then tries="1 2 3"; [[ -n "${PACK_TEST_HOST:-}" ]] || radicle_settle 180 || restart_radicle || true; elif [[ -z "$(build_id)" || -z "${SKIP_UPDATE:-}" ]]; then problem passphrase "Radicle didn't start. The passphrase may be wrong."; else tries=; code=1; fi
 for try in $tries; do
@@ -180,6 +184,11 @@ for try in $tries; do
     fi
     (( code == 20 )) || break
     echo "Network trouble, attempt $try of 3."; (( try < 3 )) || break
+    # An older copy of PengVIn's installer only knows the peers. The newest one can use a normal web connection too.
+    if [[ -z "${PACK_TEST_HOST:-}" ]] && ! has_web; then
+        echo "Getting PengVIn's newest installer over the web."
+        if web_source "$web/PengVIn"; then installer="$web/PengVIn/install.sh"; continue; fi
+    fi
     sleep "${PACK_TEST_WAIT:-10}"; restart_radicle || true
 done
 (( code != 14 )) || problem updating "Another PengVIn update is already running, so this one couldn't start."
@@ -205,7 +214,7 @@ else echo "NVIDIA: using the driver this PC already has."; fi
 step 5 "Settings"
 mkdir -p "$cfg_dir" "$HOME/.local/bin"
 backup=; preset=
-new="$cfg.new"; trap 'rm -f -- "$synclog" "$new"' EXIT
+new="$cfg.new"
 if [[ -f "$cfg" && -n "$KEEP_SETTINGS" ]] && grep -q '^game = ' "$cfg"; then
     echo "Keeping your own settings."
     GAME="$GAME" python3 -I - "$cfg" "$new" <<'PY' || problem settings "The game folder couldn't be saved in the settings."
