@@ -35,7 +35,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 ## Install
 
 1. On a Deck, Steam Machine, Legion Go or ROG Ally, hold the power button and choose **Switch to Desktop**.
-2. Open the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest) and download **Source code (zip)**, under Assets.
+2. Open the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest) and download **PengVIn-Setup.zip**, under Assets.
 3. Right-click the zip and extract it. Don't run it from inside the zip.
 4. Open the folder and double-click **START-HERE**. Choose **Launch**, **Execute** or **Continue** if it asks. On Ubuntu, right-click it and choose **Allow Launching** first.
 5. Pick your device, then your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
@@ -80,7 +80,7 @@ They aim for 15 real frames per second, shown as 30 with frame generation. Busy 
 The window says what happened and what to do. Press **Try again** once you've fixed it, and it carries on from there.
 
 - **Still stuck:** press **Report a problem**. It saves a log on your desktop and opens a report here for you to check and post. It takes out your username and other personal details, but read it before you post it.
-- **It stops while downloading PengVIn:** the servers may be busy. Wait a few minutes and try again.
+- **It stops while downloading PengVIn:** it tries Radicle first, then a normal web download from `oak.radicle.garden`. If both fail, wait a few minutes and try again. Some internet providers block them, and a phone hotspot or VPN can get past that.
 - **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
 - **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
 - **No sound from a DualSense controller's speaker on a Deck, Legion Go or ROG Ally:** choose **Set up again** and tick the DualSense box.
