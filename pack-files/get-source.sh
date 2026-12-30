@@ -129,6 +129,7 @@ if [[ ! -e "$project" ]];then
         exit 1
     fi
     clone_dir="$ready_dir"
+    use_installer "$clone_dir/PengVIn" || { echo "PengVIn's installer couldn't be downloaded.";rm -rf -- "$clone_dir";exit 1; }
     mkdir -p "$(dirname "$project")"
     mv -T -n "$clone_dir/PengVIn" "$project"
     [[ ! -e "$clone_dir/PengVIn" ]] || exit 1

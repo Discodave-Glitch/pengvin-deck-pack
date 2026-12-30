@@ -21,6 +21,25 @@ radicle_stop(){
     pkill -KILL -u "$(id -u)" -x radicle-node || true; sleep 1
 }
 
+# On 30 December 2026 PengVIn's installer changed how it downloads, and this pack can't drive the new one yet.
+# The one just before it still fetches the newest signed build, so use that. A commit's name is a checksum of all its files.
+INSTALLER=d0ee89f12dcafc020638efbb1da601cb74966a48
+known_installer(){ grep -Fxq 'rid=z2K8fticzSEZb5PF9YDFk2GHY3V3b' "$1/install.sh" 2>/dev/null && grep -Fxq 'delegate=z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih' "$1/install.sh"; }
+use_installer(){   # $1 is a copy of PengVIn's source
+    ! known_installer "$1" || return 0
+    # Only a download of PengVIn that nobody has changed.
+    [[ -d "$1/.git" && -f "$1/crates/pengvin-dist/Cargo.toml" ]] && git -C "$1" diff --quiet HEAD -- 2>/dev/null || return 1
+    echo "Getting the PengVIn installer this setup works with."
+    local from
+    for from in "${RAD_HOME:-$HOME/.radicle}/storage/z2K8fticzSEZb5PF9YDFk2GHY3V3b" https://oak.radicle.garden/z2K8fticzSEZb5PF9YDFk2GHY3V3b.git; do
+        ! git -C "$1" cat-file -e "$INSTALLER:install.sh" 2>/dev/null || break
+        [[ "$from" == https:* || -d "$from" ]] || continue
+        GIT_TERMINAL_PROMPT=0 timeout -k 3 300 git -C "$1" -c credential.helper= -c http.followRedirects=false -c fetch.fsckObjects=true -c http.lowSpeedLimit=512 -c http.lowSpeedTime=30 \
+            fetch --depth=1 --no-tags --no-write-fetch-head "$from" "$INSTALLER" || true
+    done
+    git -C "$1" -c advice.detachedHead=false checkout -q --detach "$INSTALLER" && known_installer "$1" && git -C "$1" config pengvin-setup.signed "$INSTALLER"
+}
+
 # Some internet providers block Radicle's peers, and sometimes they're all busy. This gets the same signed
 # source over a normal web connection instead, from the server PengVIn's own installer falls back to.
 # Nothing is used unless PengVIn's maintainer signed it. $1 is a folder that doesn't exist yet.
@@ -44,7 +63,7 @@ web_source(){ (
         get 1200 "$1" heads/unstable:refs/pack/source || continue
         [[ $(git -C "$1" rev-parse refs/pack/source) == "$want" ]] || { echo "That copy wasn't the signed one, so it wasn't used."; continue; }
         git -C "$1" -c advice.detachedHead=false checkout -q --detach "$want" && [[ -f "$1/install.sh" && ! -L "$1/install.sh" ]] || continue
-        git -C "$1" config pengvin-setup.signed "$want" && { echo "Got PengVIn over the web. Its signature is right."; exit 0; }
+        git -C "$1" config pengvin-setup.signed "$want" && use_installer "$1" && { echo "Got PengVIn over the web. Its signature is right."; exit 0; }
     done
     rm -rf -- "$1"; exit 1
 ); }

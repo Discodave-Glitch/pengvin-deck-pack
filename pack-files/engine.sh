@@ -154,8 +154,11 @@ else
     fi
 fi
 if [[ -f "$project/install.sh" ]]; then
-    grep -Fxq 'rid=z2K8fticzSEZb5PF9YDFk2GHY3V3b' "$project/install.sh" && grep -Fxq 'delegate=z6MkkqggdCL9gzKmDcrEYVjT4NW5TbB8E6jmkrnW34sj9oih' "$project/install.sh" \
-      || problem source "$project isn't the PengVIn project this pack expects."
+    was=$(git -C "$project" rev-parse HEAD 2>/dev/null) || was=
+    if ! known_installer "$project" && use_installer "$project"; then
+        [[ "$(cat "$pack/managed-clone" 2>/dev/null)" != "$was" ]] || git -C "$project" rev-parse HEAD >"$pack/managed-clone"
+    fi
+    known_installer "$project" || problem source "$project isn't the PengVIn project this pack expects."
 fi
 if [[ ! -f "$project/install.sh" ]] || ! command -v rad >/dev/null || ! command -v radicle-node >/dev/null || ! command -v git-remote-rad >/dev/null; then
     src=get-source.sh; [[ -z "$box" ]] || src=1-Install-PengVIn.sh
