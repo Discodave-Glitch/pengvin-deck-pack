@@ -22,7 +22,7 @@ VRAM = ["Press <b>Power off</b> below", "Hold <b>Volume Up</b> and press <b>Powe
         "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>", "Choose <b>Save &amp; Exit</b>, then open START-HERE again"]
 VRAM_GO = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>, or <b>6G</b> if yours has 32 GB. It may be under Display Settings", "Save and exit, then open START-HERE again"]
 VRAM_ALLY = [VRAM[0], "Hold <b>Volume Down</b> and press <b>Power</b> to open the BIOS", "Find <b>UMA Frame Buffer Size</b> in the advanced settings and set it to <b>4G</b> or more", "Save and exit, then open START-HERE again"]
-IN_BIOS = {"deck": ["If a menu opens, choose <b>Setup Utility</b>", "Go to <b>Advanced</b>", *VRAM[3:]],
+IN_BIOS = {"deck": ["A menu with four pictures opens. Choose <b>Setup Utility</b> and press <b>A</b>", "Go to <b>Advanced</b>", VRAM[3], "Choose <b>Save &amp; Exit</b>. Then go to Desktop Mode and open START-HERE again"],
            "legion": ["If a menu opens, choose <b>BIOS Setup</b>", "Go to <b>More Settings</b>, then <b>Configuration</b>", *VRAM_GO[3:]], "ally": ["Wait for the BIOS to open", *VRAM_ALLY[2:]]}
 WIFI = ["Check the internet connection", "Press <b>Try again</b>. It carries on from here"]
 RETRY = ["Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]
