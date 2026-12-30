@@ -221,6 +221,15 @@ in_box "$pengvin" --version || problem build "The installed build doesn't start.
 
 close_radicle
 
+# PengVIn won't do anything with a settings file that has something in it this version doesn't know.
+if [[ -f "$cfg" ]]; then
+    old="$cfg.bak-pack-$(date +%Y%m%d-%H%M%S)-old"; run=("$pengvin"); [[ -z "$box" ]] || run=(distrobox enter -n pengvin -- "$pengvin")
+    if ! python3 -I "$pack/mend-settings.py" "$cfg" "$old" "${run[@]}"; then
+        [[ -z "$KEEP_SETTINGS" ]] || problem settings-old "The newest PengVIn can't read your old settings."
+        mv -- "$cfg" "$old" || problem settings "The old settings couldn't be moved."; echo "The old settings were moved to $old"
+    fi
+fi
+
 # PengVIn's own exit codes say what kind of trouble it was: 20 is a download, 40 is the build.
 driver(){
     local code said="$web/driver.log"

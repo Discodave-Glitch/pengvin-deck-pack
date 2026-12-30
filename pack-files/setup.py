@@ -43,6 +43,7 @@ PROBLEMS = {
     "driver-net": ("A download dropped", ["Check the Wi-Fi is on and working", "Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]),
     "driver-memory": ("It ran out of memory", ["Restart your device, then go to Desktop Mode", "Keep games and web browsers closed", "Open START-HERE again. It carries on from here"]),
     "driver-build": ("The graphics driver didn't build", ["Restart your device, then go to Desktop Mode", "Open START-HERE again. It carries on from here", "Still stuck? Press <b>Report a problem</b>, so it can be fixed"]),
+    "settings-old": ("Your old settings don't work any more", ["Close this and open START-HERE again", "Choose <b>Set up again</b>. It puts in new settings and keeps a copy of yours", "Your saves aren't touched"]),
     "starter": ("The shortcuts couldn't be finished", RETRY),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
@@ -490,7 +491,7 @@ class App:
             if self.real in IN_BIOS and can_open_bios(): again = ("Restart into BIOS", self.bios); todo = ["Press <b>Restart into BIOS</b> below. The next page shows what to change there"]
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
         elif code == "passphrase": again = ("Try again", self.passphrase)
-        elif code in ("podman", "updating", "nvidia-no", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
+        elif code in ("podman", "updating", "nvidia-no", "settings-old", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
     def bios(self):
         """The steps are shown before it restarts, because nobody can read them after that."""
