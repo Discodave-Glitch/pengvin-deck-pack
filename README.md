@@ -39,7 +39,7 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 3. Right-click the zip and extract it. Don't run it from inside the zip.
 4. Open the folder and double-click **START-HERE**. Choose **Launch**, **Execute** or **Continue** if it asks. On Ubuntu, right-click it and choose **Allow Launching** first.
 5. Pick your device, then your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
-6. Close games and web browsers, press **Install** and leave the window open. Allow an hour or more on a handheld, because PengVIn is built on your own device. On a PC it may ask for your password to install build tools.
+6. Close games and web browsers, press **Install** and leave the window open. Allow up to an hour on a handheld, because PengVIn is built on your own device. On a PC it may ask for your password to install build tools.
 7. Press **Restart Steam** when it asks.
 
 When it says **All done**, press Play, or play from Gaming Mode: **Library → Non-Steam → The game**.

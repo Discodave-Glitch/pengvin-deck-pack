@@ -370,7 +370,7 @@ class App:
         if self.tuned(self.o["DEVICE"]) and not self.o.get("KEEP_SETTINGS"): kids.append(ds)
         def go():
             self.o["DUALSENSE"] = "1" if ds.get_active() else ""; self.install()
-        self.page("Ready to install", "Allow an hour or more on a handheld. You can leave it to run.", box(True, 18, card(row("1", "Plug it in"), row("2", "Stay on Wi-Fi or a cable"), row("3", "Close games and web browsers")), *kids), [("Back", self.files)], [("Install", go)])
+        self.page("Ready to install", "Allow up to an hour on a handheld. You can leave it to run.", box(True, 18, card(row("1", "Plug it in"), row("2", "Stay on Wi-Fi or a cable"), row("3", "Close games and web browsers")), *kids), [("Back", self.files)], [("Install", go)])
 
     # ---- the engine
     def run(self, check, done):
