@@ -206,7 +206,7 @@ class App:
 
     # ---- keeping this setup itself up to date
     def hello(self):
-        if "PACK_OPENED" in os.environ: self.start(); GLib.timeout_add(700, lambda: updater.opened() and False); return   # an update opened this window
+        if "PACK_OPENED" in os.environ: self.updated(); GLib.timeout_add(700, lambda: updater.opened() and False); return   # an update opened this window
         self.looked = False
         def answer(new):
             if self.looked: return False
@@ -214,6 +214,9 @@ class App:
         self.page("PengVIn Setup", "Checking for a newer version of this setup.", None, [("Close", self.quit)])
         def look(): updater.tidy(); new = updater.check(); GLib.idle_add(answer, new)
         threading.Thread(target=look, daemon=True).start(); GLib.timeout_add(4000, answer, None)
+    def updated(self):
+        self.page("This setup is up to date", f"Updated. You now have <b>{'.'.join(map(str, updater.mine()))}</b>.", card(row("✓", "The folder keeps its old name, and that's fine", "ok"), row("✓", "Your game, saves and PengVIn settings weren't touched", "ok")),
+            [("Close", self.quit)], [("Continue", self.start)])
     def offer(self, new):
         have = ".".join(map(str, updater.mine()))
         safe = "Your game, saves and PengVIn settings aren't touched"; news = new.get("news")
