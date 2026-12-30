@@ -22,6 +22,8 @@ VRAM = ["Press <b>Power off</b> below", "Hold <b>Volume Up</b> and press <b>Powe
         "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>", "Choose <b>Save &amp; Exit</b>, then open START-HERE again"]
 VRAM_GO = [*VRAM[:2], "Choose <b>BIOS Setup</b>, <b>More Settings</b>, then <b>Configuration</b>", "Set <b>UMA Frame Buffer Size</b> to <b>4G</b>, or <b>6G</b> if yours has 32 GB. It may be under Display Settings", "Save and exit, then open START-HERE again"]
 VRAM_ALLY = [VRAM[0], "Hold <b>Volume Down</b> and press <b>Power</b> to open the BIOS", "Find <b>UMA Frame Buffer Size</b> in the advanced settings and set it to <b>4G</b> or more", "Save and exit, then open START-HERE again"]
+IN_BIOS = {"deck": ["If a menu opens, choose <b>Setup Utility</b>", "Go to <b>Advanced</b>", *VRAM[3:]],
+           "legion": ["If a menu opens, choose <b>BIOS Setup</b>", "Go to <b>More Settings</b>, then <b>Configuration</b>", *VRAM_GO[3:]], "ally": ["Wait for the BIOS to open", *VRAM_ALLY[2:]]}
 WIFI = ["Check the internet connection", "Press <b>Try again</b>. It carries on from here"]
 RETRY = ["Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]
 # code: (title, what to do)
@@ -38,6 +40,9 @@ PROBLEMS = {
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
     "updating": ("PengVIn is already updating", ["Restart your device, then go to Desktop Mode", "Don't open PengVIn. Open START-HERE again"]),
     "sound": ("The sound files couldn't be repaired", ["Check the internet connection", "Restart your device, go to Desktop Mode and open START-HERE again", "Still stuck? Press <b>Report a problem</b>"]),
+    "driver-net": ("A download dropped", ["Check the Wi-Fi is on and working", "Press <b>Try again</b>. It carries on from here", "Still stuck? Press <b>Report a problem</b>"]),
+    "driver-memory": ("It ran out of memory", ["Restart your device, then go to Desktop Mode", "Keep games and web browsers closed", "Open START-HERE again. It carries on from here"]),
+    "driver-build": ("The graphics driver didn't build", ["Restart your device, then go to Desktop Mode", "Open START-HERE again. It carries on from here", "Still stuck? Press <b>Report a problem</b>, so it can be fixed"]),
     "starter": ("The shortcuts couldn't be finished", RETRY),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
@@ -61,6 +66,9 @@ checkbutton check { min-width: 26px; min-height: 26px; border-radius: 7px; backg
 textview, textview text { background: #07080c; color: #c9d2df; font-family: monospace; font-size: 13px; }
 """
 
+def can_open_bios():   # only when it works without asking for a password
+    try: return Gio.bus_get_sync(Gio.BusType.SYSTEM).call_sync("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanRebootToFirmwareSetup", None, None, 0, 2000, None).unpack()[0] == "yes"
+    except GLib.Error: return False
 def label(text, cls="", wrap=True, x=0.0):
     l = Gtk.Label(xalign=x); l.set_markup(text); l.set_line_wrap(wrap); [l.get_style_context().add_class(c) for c in cls.split()]; return l
 def box(v=True, gap=0, *kids):
@@ -476,11 +484,25 @@ class App:
     def trouble(self, code, text):
         self.text = None; title, todo = PROBLEMS.get(code, ("It stopped", RETRY)); again = ("Try again", self.again); left = [("Close", self.quit), ("Report a problem", self.report)]
         if code == "vram" and self.go: todo = VRAM_ALLY if self.real == "ally" else VRAM_GO
-        if code == "vram": again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
+        if code == "vram":
+            again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
+            if self.real in IN_BIOS and can_open_bios(): again = ("Restart into BIOS", self.bios); todo = ["Press <b>Restart into BIOS</b> below. The next page shows what to change there"]
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
         elif code == "passphrase": again = ("Try again", self.passphrase)
         elif code in ("podman", "updating", "nvidia-no", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
+    def bios(self):
+        """The steps are shown before it restarts, because nobody can read them after that."""
+        msg = label("", "small")
+        def go():
+            try: ok = subprocess.run(["systemctl", "reboot", "--firmware-setup"], timeout=20).returncode == 0
+            except (OSError, subprocess.TimeoutExpired): ok = False
+            msg.set_markup("Restarting." if ok else "That didn't work. Press <b>By hand</b> to do it with the buttons instead.")
+        self.page("Take a photo of this page first", "Your device restarts and opens its BIOS. Then do this:", box(True, 10, card(*(row(str(i + 1), t) for i, t in enumerate(IN_BIOS[self.real]))), msg),
+                  [("Close", self.quit), ("By hand", self.by_hand)], [("Restart now", go)], art=False)
+    def by_hand(self):
+        todo = VRAM_ALLY if self.real == "ally" else VRAM_GO if self.real == "legion" else VRAM
+        self.page(PROBLEMS["vram"][0], "Take a photo of these steps first.", card(*(row(str(i + 1), t) for i, t in enumerate(todo))), [("Close", self.quit), ("Back", self.bios)], [("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))], art=False)
     def again(self):
         if self.last[0] == "sound": self.sound()
         elif self.last[0]: self.run(*self.last)

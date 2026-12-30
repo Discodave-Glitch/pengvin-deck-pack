@@ -56,6 +56,19 @@ if [[ -z "${PACK_AWAKE:-}${CHECK:-}" ]] && command -v systemd-inhibit >/dev/null
     ( exec systemd-inhibit --what=idle:sleep --who="PengVIn Setup" --why="Installing" tail --pid=$$ -f /dev/null ) >/dev/null 2>&1 &
 fi
 
+# Radicle is only needed for the download. Left alone it can keep the processor busy, so it's closed after that,
+# but only when this pack opened it. The file remembers that for the next try, if this one stops early.
+ours="$pack/logs/radicle-ours"
+node_pid(){ pgrep -u "$(id -u)" -x radicle-node | head -1; }
+theirs=$(node_pid) || theirs=; [[ -z "$theirs" || "$theirs" != "$(cat "$ours" 2>/dev/null)" ]] || theirs=
+remember_radicle(){ local n; [[ -z "$theirs" ]] && n=$(node_pid) && [[ -n "$n" ]] && mkdir -p "$pack/logs" && printf '%s\n' "$n" >"$ours"; }
+close_radicle(){
+    [[ -z "$theirs" && -n "$(node_pid)" ]] || return 0
+    echo "The download is done. Closing Radicle."
+    timeout -k 2 15 rad node stop >/dev/null 2>&1 </dev/null || true; rm -f -- "$ours"
+}
+trap 'remember_radicle || true' EXIT
+
 step 1 "Checks"
 [[ $(id -u) != 0 ]] || problem root "Run this as your normal user, without sudo."
 [[ $(uname -m) == x86_64 ]] && grep -qw avx2 /proc/cpuinfo || problem cpu "This processor isn't supported. PengVIn needs AVX2."
@@ -174,7 +187,7 @@ has_web(){ grep -q '^https_seed=' "$installer"; }
 sync_failed(){ ! has_web && grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
 synclog=$(mktemp) || problem space "Couldn't write a temporary file. The drive may be full."
 web=$(mktemp -d) || problem space "Couldn't write a temporary file. The drive may be full."
-new=; trap 'rm -rf -- "$synclog" "$web" ${new:+"$new"}' EXIT
+new=; trap 'remember_radicle || true; rm -rf -- "$synclog" "$web" ${new:+"$new"}' EXIT
 code=0 tip= not_updated=
 if start_radicle; then tries="1 2 3"; [[ -n "${PACK_TEST_HOST:-}" ]] || radicle_settle 180 || restart_radicle || true; elif [[ -z "$(build_id)" || -z "${SKIP_UPDATE:-}" ]]; then problem passphrase "Radicle didn't start. The passphrase may be wrong."; else tries=; code=1; fi
 for try in $tries; do
@@ -206,10 +219,23 @@ fi
 in_box "$pengvin" --version || problem build "The installed build doesn't start."
 [[ -f "$HOME/.local/share/applications/pengvin.desktop" ]] || in_box "$pengvin" install || true
 
+close_radicle
+
+# PengVIn's own exit codes say what kind of trouble it was: 20 is a download, 40 is the build.
+driver(){
+    local code said="$web/driver.log"
+    in_box "$pengvin" setup "$@" 2>&1 | tee "$said"; code=${PIPESTATUS[0]}
+    (( code )) || return 0
+    if grep -q 'No space left on device' "$said"; then problem space "The drive filled up while the graphics driver was being made."
+    elif (( code == 20 )); then problem driver-net "Part of the graphics driver didn't download."
+    elif (( code == 40 )) && grep -qE 'Killed signal|signal: 9|std::bad_alloc|[Oo]ut of memory|Cannot allocate memory' "$said"; then problem driver-memory "There wasn't enough free memory to build the graphics driver."
+    elif (( code == 40 )); then problem driver-build "The graphics driver didn't build."; fi
+    problem driver "The graphics driver step didn't finish (code $code)."
+}
 step 4 "Graphics driver"
 if [[ $gpu != nvidia ]]; then
     want=(mesa fsr4); [[ -z "$tuned" ]] || want+=(xefg)
-    in_box "$pengvin" setup "${want[@]}" || problem driver "The graphics driver step didn't finish."
+    driver "${want[@]}"
 else echo "NVIDIA: using the driver this PC already has."; fi
 
 step 5 "Settings"
@@ -257,7 +283,7 @@ json.dump(d, open(p, "w"), indent=2)
 PY
 fi
 profile=(); [[ -z "$preset" ]] || profile=(--profile "$preset")
-[[ $gpu == none ]] || in_box "$pengvin" setup --config "$cfg" "${profile[@]}" || problem driver "The graphics driver step didn't finish."
+[[ $gpu == none ]] || driver --config "$cfg" "${profile[@]}"
 
 step 6 "Shaders"
 echo "This can take a while the first time. That's normal."
@@ -293,7 +319,11 @@ done
 if [[ -n "$userdata" ]] && compgen -G "$userdata/[1-9]*/config" >/dev/null; then
     was_open=
     while pgrep -u "$(id -u)" -x steam >/dev/null; do
-        ask restart-steam "Steam has to restart to add the shortcuts. Close any other game first." || problem steam-open "The Steam shortcuts weren't added, because Steam is open. Everything else is done."
+        ask restart-steam "Steam has to restart to add the shortcuts. Close any other game first." || {
+            # An update puts PengVIn's own menu entry back, so do the desktop ones anyway, still opening the game the way they did.
+            steam_id=$(sed -n 's#^Exec=steam steam://rungameid/\([0-9]*\)$#\1#p' "${XDG_DATA_HOME:-$HOME/.local/share}/applications/pengvin-pack-game.desktop" 2>/dev/null) || steam_id=
+            python3 -I "$pack/desktop-shortcuts.py" "$GAME" "$cfg" "$steam_id" || problem desktop "The desktop shortcuts couldn't be added."
+            problem steam-open "The Steam shortcuts weren't added, because Steam is open. Everything else is done."; }
         was_open=1; steam -shutdown >/dev/null 2>&1 || true
         for _ in {1..60}; do pgrep -u "$(id -u)" -x steam >/dev/null || break; sleep 1; done
     done
