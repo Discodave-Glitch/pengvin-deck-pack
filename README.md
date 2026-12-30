@@ -39,9 +39,8 @@ On a PC it works with Ubuntu, Mint, Fedora, Arch, CachyOS and Bazzite types of L
 3. Right-click the zip and extract it. Don't run it from inside the zip.
 4. Open the folder and double-click **START-HERE**. Choose **Launch**, **Execute** or **Continue** if it asks. On Ubuntu, right-click it and choose **Allow Launching** first.
 5. Pick your device, then your game folder. It's the one with `game_scarlett_master.exe` directly inside it.
-6. Make up a Radicle passphrase and keep it private. Radicle is what downloads PengVIn.
-7. Close games and web browsers, and leave the window open. Allow 30 minutes or more, because PengVIn is built on your own device. On a PC it may ask for your password to install build tools.
-8. Press **Restart Steam** when it asks.
+6. Close games and web browsers, press **Install** and leave the window open. Allow 30 minutes or more, because PengVIn is built on your own device. On a PC it may ask for your password to install build tools.
+7. Press **Restart Steam** when it asks.
 
 When it says **All done**, press Play, or play from Gaming Mode: **Library → Non-Steam → The game**.
 
@@ -86,9 +85,9 @@ They aim for 15 real frames per second, shown as 30 with frame generation. Busy 
 The window says what happened and what to do. Press **Try again** once you've fixed it, and it carries on from there.
 
 - **Still stuck:** press **Report a problem**. It saves a log on your desktop and opens a report here for you to check and post. It takes out your username and other personal details, but read it before you post it.
-- **It stops while downloading PengVIn:** it tries Radicle first, then a normal web download from `oak.radicle.garden`. If both fail, wait a few minutes and try again. Some internet providers block them, and a phone hotspot or VPN can get past that.
+- **It stops while downloading PengVIn:** it needs `oak.radicle.garden`, a web server that has PengVIn's public source code. If that's busy, wait a few minutes and try again. The newest build then comes by torrent, or from the same server if your internet provider blocks torrents.
 - **The window doesn't open:** open a terminal in the folder and run `bash START-HERE.sh`.
-- **PengVIn says "Couldn't check for updates. Start Radicle":** close it, open START-HERE and choose **Update**.
+- **PengVIn asks for Radicle when it updates:** that's an older PengVIn. Open START-HERE and choose **Update**. Newer ones don't need it.
 - **The game has no sound at all:** open START-HERE, choose **Fix a problem**, then **No sound at all**. It checks the sound files PengVIn uses and puts back any that are damaged.
 - **No sound from a DualSense controller's speaker on a Deck, Legion Go or ROG Ally:** choose **Set up again** and tick the DualSense box.
 - **Your device doesn't show up in LocalSend:** put both on the same Wi-Fi, not a guest network. If Windows asks about the firewall, allow Private networks.
@@ -96,13 +95,15 @@ The window says what happened and what to do. Press **Try again** once you've fi
 
 ## What it changes
 
-- Installs Radicle and PengVIn's newest nightly (test build) in your home folder. SteamOS and Bazzite types also get a Distrobox container called `pengvin`. Other PCs get the build tools PengVIn needs, installed with your password
+- Installs PengVIn's newest nightly (test build) in your home folder. SteamOS and Bazzite types also get a Distrobox container called `pengvin`. Other PCs get the build tools PengVIn needs, installed with your password
 - Writes PengVIn's settings, after backing up any you already have
 - Adds two Steam shortcuts, after backing up your shortcut list, plus desktop and menu shortcuts. The game's pictures are downloaded from SteamGridDB. Pictures you picked yourself are left alone
 - Installs LocalSend, only if you say your files are on a PC
 - Asks GitHub for this setup's newest version each time you open it. Nothing about you or your device is added to that
 
-Radicle is peer-to-peer, so while it's running your device may share PengVIn's public source code with others.
+PengVIn's own installer downloads its newest build by torrent, so other people sharing it can see your internet address, as with any torrent. This is PengVIn's public source code only, never game files.
+
+Used an older version of this pack? It installed Radicle, which isn't needed any more. It's left where it is, in `~/.radicle`.
 
 ## No affiliation
 

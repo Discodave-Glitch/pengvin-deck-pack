@@ -34,7 +34,6 @@ PROBLEMS = {
     "cpu": ("This processor won't work", ["PengVIn needs a processor with AVX2, which most from the last 10 years have"]),
     "folder": ("That's not the game folder", ["Pick the folder that has <b>game_scarlett_master.exe</b> directly inside it"]),
     "missing": ("A game file is missing", ["Copy the whole folder again from your own copy of the game", "Make sure the copy finishes", "Press <b>Try again</b>. It carries on from here"]),
-    "passphrase": ("Radicle didn't start", ["Radicle downloads PengVIn. The passphrase may be wrong", "Press <b>Try again</b> and type the one you made when you first installed it", "Never made one? Leave it empty"]),
     "internet": ("Couldn't download PengVIn", ["Its download servers may be busy. Wait a few minutes, then press <b>Try again</b>. It carries on from here", "If that keeps happening, check the internet connection"]), "packages": ("The build tools weren't installed", ["Type your computer's password when it asks", "Press <b>Try again</b>"]),
     "distro": ("This Linux isn't supported yet", ["Nothing was installed or changed"]),
     "podman": ("Restart your device", ["Restart it, then go to Desktop Mode", "Open START-HERE again. It carries on from here"]),
@@ -150,12 +149,12 @@ class App:
         icon = HERE / "icon.png"
         if icon.exists(): self.win.set_icon_from_file(str(icon))
         self.body = box(); self.body.connect("draw", self.draw); view = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER); view.add(self.body); self.win.add(view)   # the sea is painted behind the page
-        self.proc = None; self.last = ("", None); self.linked = False; self.log = []; self.sail = None; self.x = 0.0; self.arriving = False; self.show_boat = True; self.sea = 120; self.stopped = False
+        self.proc = None; self.last = ("", None); self.linked = self.building = False; self.log = []; self.sail = None; self.x = 0.0; self.arriving = False; self.show_boat = True; self.sea = 120; self.stopped = False
         try: self.saved = json.loads(SAVED.read_text())
         except Exception: self.saved = {}
         d = subprocess.run(["bash", str(HERE / "engine.sh"), "--detect"], capture_output=True, text=True).stdout.rstrip("\n").split("\t")
         self.real, self.gpu, self.vram, self.box, self.distro, go = d if len(d) == 6 else ("pc", "none", "0", "0", "Linux", "0"); self.go = go == "1"
-        self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config()}; self.pw = ""; self.result = {}
+        self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config()}; self.result = {}
         self.hello(); self.win.show_all(); GLib.timeout_add(40, self.tick); GLib.timeout_add(3000, self.alive)
 
     # ---- drawing
@@ -362,25 +361,13 @@ class App:
                 self.picked(str(src))
             return False
         GLib.timeout_add(4000, again)
-    def check_game(self): self.run("game", self.passphrase)
-    def passphrase(self):
-        have = (HOME / ".radicle/keys/radicle").exists(); rad = shutil.which("rad", path=f"{HOME}/.radicle/bin:{os.environ['PATH']}")
-        if have and rad and subprocess.run([rad, "node", "status", "--only", "nid"], capture_output=True).returncode == 0: self.pw = ""; return self.install()
-        # PengVIn's own installer makes a key without a passphrase. Typing one for it would only fail, so don't ask.
-        if have and shutil.which("ssh-keygen") and subprocess.run(["ssh-keygen", "-y", "-P", "", "-f", str(HOME / ".radicle/keys/radicle")], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0: self.pw = ""; return self.install()
-        a, b = Gtk.Entry(visibility=False), Gtk.Entry(visibility=False); msg = label("", "small"); kids = [a] if have else [label("Passphrase"), a, label("Type it again"), b]
-        ds = Gtk.CheckButton(); ds.add(label("I use a PS5 controller (DualSense)", "small"))
+    def check_game(self): self.run("game", self.ready)
+    def ready(self):
+        ds = Gtk.CheckButton(); ds.add(label("I use a PS5 controller (DualSense)", "small")); ds.set_active(bool(self.o.get("DUALSENSE"))); kids = []
         if self.tuned(self.o["DEVICE"]) and not self.o.get("KEEP_SETTINGS"): kids.append(ds)
-        def go(*_):
-            if not have and (len(a.get_text()) < 6 or a.get_text() != b.get_text()): return msg.set_text("They need to match, and be 6 or more characters.")
-            self.pw = a.get_text()
-            if ds.get_active(): self.o["DUALSENSE"] = "1"
-            self.install()
-        def forgot(): self.pw = ""; self.o["SKIP_UPDATE"] = "1"; self.install()
-        a.connect("activate", go if have else lambda _: b.grab_focus()); b.connect("activate", go)
-        left = [("Back", self.files)] + ([("Forgot it", forgot)] if have and PENGVIN.exists() else [])
-        self.page("Type your passphrase" if have else "Make up a passphrase", "It's the one you made when you first installed PengVIn.\nLeave it empty if you didn't set one." if have else
-                  "Radicle, which downloads PengVIn, asks for one.\nWrite it down. You'll need it for updates.", box(True, 10, *kids, msg), left, [("Continue", go)]); GLib.idle_add(a.grab_focus)
+        def go():
+            self.o["DUALSENSE"] = "1" if ds.get_active() else ""; self.install()
+        self.page("Ready to install", "Allow 30 minutes or more. You can leave it to run.", box(True, 18, card(row("1", "Plug it in"), row("2", "Stay on Wi-Fi or a cable"), row("3", "Close games and web browsers")), *kids), [("Back", self.files)], [("Install", go)])
 
     # ---- the engine
     def run(self, check, done):
@@ -388,13 +375,12 @@ class App:
         if check: env["CHECK"] = check
         self.log = []; self.last = (check, done); self.problem = None; self.finished = False
         self.proc = p = subprocess.Popen(["bash", str(HERE / "engine.sh")], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-        p.stdin.write((self.pw + "\n").encode()); p.stdin.flush()
         def read():
             buf = b""
             while chunk := os.read(p.stdout.fileno(), 65536):
                 *lines, buf = re.split(rb"[\r\n]+", buf + chunk)
                 GLib.idle_add(self.lines, p, [l.decode(errors="replace") for l in lines if l.strip()])
-        def wait():   # Steam or Radicle can hold the pipe open after the engine ends, so don't wait for that
+        def wait():   # Steam can hold the pipe open after the engine ends, so don't wait for that
             code = p.wait(); reader.join(1); GLib.idle_add(self.ended, p, code)
         reader = threading.Thread(target=read, daemon=True); reader.start(); threading.Thread(target=wait, daemon=True).start()
     def lines(self, p, new):
@@ -405,14 +391,15 @@ class App:
             if l.startswith("@@"):
                 k, _, v = l[2:].partition(" ")
                 if k == "STEP" and not self.last[0]: self.at(int(v))
-                elif k == "LINKED" and not self.last[0]: self.linked = True; self.counted(); self.alive()
                 elif k == "PROBLEM": self.problem = v.split("|", 1)
                 elif k == "ASK": self.asked(*v.split("|", 1))
                 elif k == "RESULT": a, _, b = v.partition(" "); self.result[a] = b
                 elif k == "DONE": self.finished = True
+            elif l.startswith("::pengvin::"):   # what PengVIn's own installer says it's doing
+                if not self.last[0] and self.now == 3: self.linked = self.linked or l[11:].split()[0] != "sync"; self.building = self.building or l[11:].startswith("build"); self.counted(); self.alive()
             else:
-                m = COUNT.match(l)
-                if m and int(m[2]) and not self.last[0]: self.counted(int(m[1]), int(m[2]))
+                m = COUNT.match(l)   # it can build a small download tool first, and that one isn't counted
+                if m and int(m[2]) and not self.last[0] and (self.now != 3 or self.building): self.counted(int(m[1]), int(m[2]))
                 if m and self.log and COUNT.match(self.log[-1]): self.log[-1] = l
                 else: self.log.append(l)
         del self.log[:-3000]
@@ -442,7 +429,7 @@ class App:
         if not PENGVIN.exists():
             try: UNFINISHED.parent.mkdir(exist_ok=True); UNFINISHED.touch()
             except OSError: pass
-        self.part = self.x = 0.0; self.now = 0; self.linked = False; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
+        self.part = self.x = 0.0; self.now = 0; self.linked = self.building = False; self.began = self.heard = time.monotonic(); self.beat = (self.began, cpu_time()); self.result = {}; self.progress(1); self.run("", None)
     def at(self, n):
         if n != getattr(self, "now", 0): self.part, self.parts = 0.0, ""
         self.now = n; self.counted()
@@ -470,7 +457,7 @@ class App:
         if quiet > 300: say = "It's gone quiet. Check the internet connection, or press <b>Show details</b> to see where it is."
         elif self.now in (3, 4) and self.part: say = f"Still working, everything's fine. {so_far}\n{self.parts} {'The biggest parts of this step come last.' if self.now == 3 else 'It can stay on one number for a few minutes.'}"
         elif self.now == 2: say = f"This can take 10 minutes or more. Leave it running. {so_far}"
-        elif self.now == 3: say = f"{'Connected, and downloading now.' if self.linked else 'Connecting can take 10 minutes or more.'} Leave it running. {so_far}"
+        elif self.now == 3: say = f"{'Connected, and downloading now.' if self.linked else 'Connecting can take a few minutes.'} Leave it running. {so_far}"
         else: say = f"Still working, everything's fine. {so_far}"
         self.word.set_markup(say); return True
     def progress(self, n):
@@ -490,7 +477,6 @@ class App:
             again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
             if self.real in IN_BIOS and can_open_bios(): again = ("Restart into BIOS", self.bios); todo = ["Press <b>Restart into BIOS</b> below. The next page shows what to change there"]
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
-        elif code == "passphrase": again = ("Try again", self.passphrase)
         elif code in ("podman", "updating", "nvidia-no", "settings-old", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
     def bios(self):

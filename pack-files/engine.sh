@@ -5,22 +5,21 @@
 set -Euo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "$0")")" || exit 1
 pack="$PWD"
-export PATH="$HOME/.radicle/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 FALLBACK=65fb330fe35c8262f0f697140990d9654611d27b   # used only if the newest nightly won't install
 UI=${UI:-}; GAME=${GAME:-${1:-}}; KEEP_SETTINGS=${KEEP_SETTINGS:-}; NVIDIA_OK=${NVIDIA_OK:-}
 SYS=${PACK_TEST_SYS:-}   # a pretend / for tests
-project="$HOME/Projects/PengVIn"; data="$HOME/.local/share/PengVIn"; pengvin="$data/current/pengvin"
+data="$HOME/.local/share/PengVIn"; pengvin="$data/current/pengvin"
 cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/PengVIn"; cfg="$cfg_dir/config.toml"
-pw=; if [[ -n "$UI" ]]; then exec 4<&0 </dev/null; IFS= read -r pw <&4; else exec 4<&0; fi   # the Radicle passphrase, sent by the window. Never exported to the build.
+exec 4<&0; [[ -z "$UI" ]] || exec </dev/null   # answers from the window come in on 4
 
-. "$pack/radicle-wait.sh"
+. "$pack/get-pengvin.sh"
 step(){ [[ -z "$UI" ]] || printf '@@STEP %s\n' "$1"; printf '\n========== %s of 7  %s\n' "$1" "$2"; }
 note(){ [[ -z "$UI" ]] || printf '@@RESULT %s\n' "$*"; }
 problem(){ [[ -z "$UI" ]] || printf '@@PROBLEM %s|%s\n' "$1" "$2"; printf '\nSTOPPED: %s\nFix that, then open START-HERE again. It carries on from where it got to.\n' "$2"; exit 1; }
 ask(){ local a; if [[ -n "$UI" ]]; then printf '@@ASK %s|%s\n' "$1" "$2"; else printf '%s [y/n] ' "$2"; fi; read -r a <&4 && [[ $a == y* ]]; }
 build_id(){ [[ ! -x "$pengvin" ]] || sed -nE 's/^unstable ([a-f0-9]{40})$/\1/p' "$data/current/channel" 2>/dev/null; }
 admin(){ if [[ -n "${PACK_TEST_ROOT:-}" ]]; then command $PACK_TEST_ROOT "$@"; elif [[ -n "$UI" ]] && command -v pkexec >/dev/null; then pkexec "$@"; else sudo "$@"; fi; }
-rad_pw(){ if [[ -n "$pw" ]]; then RAD_PASSPHRASE="$pw" "$@"; else "$@"; fi; }
 
 # What is this machine?
 ID=; ID_LIKE=; PRETTY_NAME=; [[ ! -r $SYS/etc/os-release ]] || . "$SYS/etc/os-release"
@@ -56,18 +55,13 @@ if [[ -z "${PACK_AWAKE:-}${CHECK:-}" ]] && command -v systemd-inhibit >/dev/null
     ( exec systemd-inhibit --what=idle:sleep --who="PengVIn Setup" --why="Installing" tail --pid=$$ -f /dev/null ) >/dev/null 2>&1 &
 fi
 
-# Radicle is only needed for the download. Left alone it can keep the processor busy, so it's closed after that,
-# but only when this pack opened it. The file remembers that for the next try, if this one stops early.
+# Older copies of this pack used Radicle, and could leave it running. If this folder's one did, close it.
 ours="$pack/logs/radicle-ours"
-node_pid(){ pgrep -u "$(id -u)" -x radicle-node | head -1; }
-theirs=$(node_pid) || theirs=; [[ -z "$theirs" || "$theirs" != "$(cat "$ours" 2>/dev/null)" ]] || theirs=
-remember_radicle(){ local n; [[ -z "$theirs" ]] && n=$(node_pid) && [[ -n "$n" ]] && mkdir -p "$pack/logs" && printf '%s\n' "$n" >"$ours"; }
-close_radicle(){
-    [[ -z "$theirs" && -n "$(node_pid)" ]] || return 0
-    echo "The download is done. Closing Radicle."
-    timeout -k 2 15 rad node stop >/dev/null 2>&1 </dev/null || true; rm -f -- "$ours"
-}
-trap 'remember_radicle || true' EXIT
+if [[ -z "${CHECK:-}" && -f "$ours" ]]; then
+    n=$(pgrep -u "$(id -u)" -x radicle-node | head -1) || n=
+    if [[ -n "$n" && "$n" == "$(cat "$ours")" ]]; then echo "Closing Radicle, which isn't needed any more."; kill "$n" 2>/dev/null || true; fi
+    rm -f -- "$ours"
+fi
 
 step 1 "Checks"
 [[ $(id -u) != 0 ]] || problem root "Run this as your normal user, without sudo."
@@ -153,76 +147,39 @@ else
         code=$?; rm -rf -- "$tmp"; (( code == 0 )) || problem internet "Rust couldn't be downloaded. Check the internet connection."
     fi
 fi
-if [[ -f "$project/install.sh" ]]; then
-    was=$(git -C "$project" rev-parse HEAD 2>/dev/null) || was=
-    if ! known_installer "$project" && use_installer "$project"; then
-        [[ "$(cat "$pack/managed-clone" 2>/dev/null)" != "$was" ]] || git -C "$project" rev-parse HEAD >"$pack/managed-clone"
-    fi
-    known_installer "$project" || problem source "$project isn't the PengVIn project this pack expects."
-fi
-if [[ ! -f "$project/install.sh" ]] || ! command -v rad >/dev/null || ! command -v radicle-node >/dev/null || ! command -v git-remote-rad >/dev/null; then
-    src=get-source.sh; [[ -z "$box" ]] || src=1-Install-PengVIn.sh
-    [[ -z "$UI" ]] || export RAD_TTY=/dev/stdout   # no terminal behind the window
-    code=0; rad_pw bash "$pack/$src" --source-only || code=$?
-    if (( code == 0 )); then :
-    elif [[ -f "$project/install.sh" ]]; then echo "Radicle couldn't be repaired."
-    elif (( code == 21 )); then problem passphrase "Radicle didn't start. The passphrase may be wrong."
-    else problem internet "PengVIn couldn't be downloaded. Its servers may be busy, or the internet dropped."; fi
-else echo "Source already here."; fi
+command -v openssl >/dev/null || problem tools "openssl is missing. Update the system, then try again."
+get_kit || problem internet "PengVIn couldn't be downloaded. Its server may be busy, or the internet dropped."
+echo "Source ready: $(git -C "$kit/source" rev-parse --short=8 HEAD)"
 
 step 3 "Newest PengVIn"
 # Each compile job can take 4 GB or more, so match them to the memory: 2 on a Deck, more on a bigger PC.
 jobs=$(( $(awk '/^MemTotal:/{print $2}' "${PACK_TEST_MEMINFO:-/proc/meminfo}") / 4500000 )); cores=$(nproc)
 (( jobs >= 2 )) || jobs=2; (( jobs <= cores )) || jobs=$cores
-installer="$project/install.sh"
-nightly(){ (cd "$project" && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$jobs} CARGO_TERM_PROGRESS_WHEN=always CARGO_TERM_PROGRESS_WIDTH=120 bash "$installer" "$@" ${PACK_TEST_HOST:+"--host=$PACK_TEST_HOST"}); }
-start_radicle(){
-    [[ -z "${PACK_TEST_HOST:-}" ]] || return 0
-    rad node status --only nid >/dev/null 2>&1 && return 0
-    echo "Starting Radicle, which downloads PengVIn."
-    if [[ -n "$UI" ]]; then rad_pw rad node start </dev/null || return 1; else rad node start || return 1; fi
-    for _ in {1..20}; do rad node status --only nid >/dev/null 2>&1 && return 0; sleep 1; done; return 0
-}
-restart_radicle(){ [[ -z "${PACK_TEST_HOST:-}" ]] || return 0; radicle_stop; start_radicle && radicle_settle 180; }
-# Radicle can report success without reaching anyone. The updater then answers with the build already here.
-# Newer ones check that for themselves, and can use the web instead.
-has_web(){ grep -q '^https_seed=' "$installer"; }
-sync_failed(){ ! has_web && grep -qE '✗.*(Error|Target not met)' "$synclog" && ! grep -q 'Target met' "$synclog"; }
-synclog=$(mktemp) || problem space "Couldn't write a temporary file. The drive may be full."
+nightly(){ (cd "$kit/source" && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$jobs} CARGO_TERM_PROGRESS_WHEN=always CARGO_TERM_PROGRESS_WIDTH=120 bash ./install.sh --update --unstable --progress "$@"); }
 web=$(mktemp -d) || problem space "Couldn't write a temporary file. The drive may be full."
-new=; trap 'remember_radicle || true; rm -rf -- "$synclog" "$web" ${new:+"$new"}' EXIT
-code=0 tip= not_updated=
-if start_radicle; then tries="1 2 3"; [[ -n "${PACK_TEST_HOST:-}" ]] || radicle_settle 180 || restart_radicle || true; elif [[ -z "$(build_id)" || -z "${SKIP_UPDATE:-}" ]]; then problem passphrase "Radicle didn't start. The passphrase may be wrong."; else tries=; code=1; fi
-for try in $tries; do
-    code=0; tip=$( { nightly --check --refresh --unstable 2>&1 1>&3 | tee "$synclog" >&2; } 3>&1 | tail -1) || code=$?
-    if (( code == 0 )); then
-        if [[ "$(build_id)" != "$tip" ]]; then [[ -z "$UI" ]] || echo "@@LINKED"; echo "Installing build ${tip:0:8}."; nightly --update --unstable || code=$?
-        elif sync_failed; then code=20; fi
-    fi
-    (( code == 20 )) || break
-    echo "Network trouble, attempt $try of 3."; (( try < 3 )) || break
-    # An older copy of PengVIn's installer only knows the peers. The newest one can use a normal web connection too.
-    if [[ -z "${PACK_TEST_HOST:-}" ]] && ! has_web; then
-        echo "Getting PengVIn's newest installer over the web."
-        if web_source "$web/PengVIn"; then installer="$web/PengVIn/install.sh"; continue; fi
-    fi
-    sleep "${PACK_TEST_WAIT:-10}"; restart_radicle || true
-done
+new=; trap 'rm -rf -- "$web" ${new:+"$new"}' EXIT
+was=$(build_id); code=0 from=() not_updated=
+nightly || code=$?
+# Some internet providers block torrents. 40 before anything was downloaded means the download tool didn't build.
+if (( code == 20 )) || { (( code == 40 )) && [[ ! -d "$data/mirrors/dist" ]]; }; then
+    echo "The torrent download didn't work. Trying a normal web download."
+    if signed_copy "$kit/web.git"; then code=0; from=("--host=$kit/web.git"); nightly "${from[@]}" || code=$?; fi
+fi
 (( code != 14 )) || problem updating "Another PengVIn update is already running, so this one couldn't start."
 if (( code )) && [[ -n "$(build_id)" ]]; then
     not_updated="PengVIn wasn't updated. The version you have still works."
     printf '\n!!!!!!!!!! %s\n' "$not_updated"
-    [[ -n "${SKIP_UPDATE:-}" ]] || ask not-updated "$not_updated Carry on with it?" || problem not-updated "$not_updated"
-elif (( code == 20 )); then problem internet "PengVIn's servers couldn't be reached. Check the internet connection and try again."
-elif (( code )) && [[ "${tip:-}" != "$FALLBACK" ]]; then
+    ask not-updated "$not_updated Carry on with it?" || problem not-updated "$not_updated"
+elif (( code == 20 )); then problem internet "PengVIn couldn't be downloaded. Check the internet connection and try again."
+elif (( code )); then
     echo "The newest build didn't install (code $code). Trying ${FALLBACK:0:8}, an earlier one that worked."
-    code=0; nightly --update --unstable "--restore=$FALLBACK" || code=$?
+    code=0; nightly "${from[@]}" "--restore=$FALLBACK" || code=$?
 fi
 [[ -n "$(build_id)" ]] || problem build "PengVIn didn't build (code $code)."
+[[ -n "$not_updated" || "$was" != "$(build_id)" ]] || echo "You already have the newest PengVIn."
+rm -rf -- "$kit/web.git"
 in_box "$pengvin" --version || problem build "The installed build doesn't start."
 [[ -f "$HOME/.local/share/applications/pengvin.desktop" ]] || in_box "$pengvin" install || true
-
-close_radicle
 
 # PengVIn won't do anything with a settings file that has something in it this version doesn't know.
 if [[ -f "$cfg" ]]; then
@@ -263,8 +220,8 @@ open(sys.argv[2], "w").write(re.sub(r'(?m)^game = .*$', lambda m: f'game = "{g}"
 PY
     profiles=(); set_preset=
 elif [[ -n "$tuned" ]]; then
-    PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} PACK_ALLY=$([[ $real != ally ]] || echo 1) bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$synclog"
-    (( ! PIPESTATUS[0] )) || { why=$(sed -nE 's/^ *problem +//p' "$synclog" | head -1); problem missing "${why:-The settings were not accepted by PengVIn.}"; }
+    PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} PACK_ALLY=$([[ $real != ally ]] || echo 1) bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$web/settings.log"
+    (( ! PIPESTATUS[0] )) || { why=$(sed -nE 's/^ *problem +//p' "$web/settings.log" | head -1); problem missing "${why:-The settings were not accepted by PengVIn.}"; }
     new=; preset=recommended
 elif [[ $DEVICE == pc && $gpu == amd ]]; then
     { printf 'game = "%s"\n\n' "$GAME"; cat "$pack/pc-settings.toml"; } > "$new"
@@ -340,7 +297,7 @@ if [[ -n "$userdata" ]] && compgen -G "$userdata/[1-9]*/config" >/dev/null; then
         for _ in {1..60}; do pgrep -u "$(id -u)" -x steam >/dev/null || break; sleep 1; done
     done
     steam_id=$(python3 -I "$pack/steam-shortcuts.py" "$userdata" "$GAME" "$cfg") || problem steam-add "The Steam shortcuts couldn't be added. Open Steam, sign in once, and try again."
-    [[ -z "$was_open" ]] || env -u DEVICE -u GAME -u UI -u KEEP_SETTINGS -u NVIDIA_OK -u DUALSENSE -u SKIP_UPDATE -u LOOK setsid -f steam -silent >/dev/null 2>&1 </dev/null 4<&-   # games started from Steam mustn't see this pack's own settings
+    [[ -z "$was_open" ]] || env -u DEVICE -u GAME -u UI -u KEEP_SETTINGS -u NVIDIA_OK -u DUALSENSE -u LOOK setsid -f steam -silent >/dev/null 2>&1 </dev/null 4<&-   # games started from Steam mustn't see this pack's own settings
     note steam yes
 else note steam no; fi
 python3 -I "$pack/desktop-shortcuts.py" "$GAME" "$cfg" "$steam_id" || problem desktop "The desktop shortcuts couldn't be added."
