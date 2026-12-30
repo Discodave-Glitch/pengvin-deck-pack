@@ -17,6 +17,16 @@ def mine():
     except OSError: return None
 def fetch(url, wait): return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "PengVIn-Setup"}), timeout=wait)
 
+def news(text):
+    """The first three bullet points of the release notes, as plain words. Anything odd in them just means no list."""
+    out = []
+    for l in text.splitlines() if isinstance(text, str) else ():
+        m = re.match(r"[-*+] +(.+)", l)
+        if not m: continue
+        s = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", m[1]); s = " ".join("".join(c for c in re.sub(r"\*\*|__|`", "", s) if c.isprintable()).split())
+        if s: out.append(s if len(s) <= 90 else s[:88].rsplit(" ", 1)[0] + "…")
+    return out[:3]
+
 def check(wait=3):
     """The newer release, or None. No internet, GitHub busy or anything odd all mean None, so setup just carries on."""
     try:
@@ -26,7 +36,7 @@ def check(wait=3):
         if not new or new <= mine(): return None
         a = next(x for x in d["assets"] if x["name"] == ZIP); kind, _, sha = (a.get("digest") or "").partition(":")
         if kind != "sha256" or not re.fullmatch("[0-9a-f]{64}", sha) or not a["browser_download_url"].startswith(FILES) or not 0 < a["size"] < BIGGEST: return None
-        return {"version": ".".join(map(str, new)), "url": a["browser_download_url"], "size": a["size"], "sha": sha, "page": f"{PAGE}/releases/tag/{d['tag_name']}"}
+        return {"version": ".".join(map(str, new)), "url": a["browser_download_url"], "size": a["size"], "sha": sha, "page": f"{PAGE}/releases/tag/{d['tag_name']}", "news": news(d.get("body"))}
     except Exception: return None
 
 def download(new, say=lambda part: None):

@@ -216,9 +216,10 @@ class App:
         threading.Thread(target=look, daemon=True).start(); GLib.timeout_add(4000, answer, None)
     def offer(self, new):
         have = ".".join(map(str, updater.mine()))
-        self.page("A new version of this setup is out", f"You have {have}. The new one is <b>{new['version']}</b>.", card(
-            row("✓", "It downloads and replaces itself in this same folder", "ok"), row("✓", "Then it opens again by itself", "ok"), row("✓", "Your game, saves and PengVIn settings aren't touched", "ok")),
-            [("Not now", self.start), ("What's new", lambda: Gio.AppInfo.launch_default_for_uri(new["page"], None))], [("Update now", lambda: self.renew(new))])
+        safe = "Your game, saves and PengVIn settings aren't touched"; news = new.get("news")
+        rows = card(label("What's new", "big"), *(row("+", esc(n)) for n in news)) if news else card(row("✓", "It downloads and replaces itself in this same folder", "ok"), row("✓", "Then it opens again by itself", "ok"), row("✓", safe, "ok"))
+        self.page("A new version of this setup is out", f"You have {have}. The new one is <b>{new['version']}</b>.", box(True, 12, rows, label(f"It replaces itself in this same folder, then opens again. {safe}.", "small")) if news else rows,
+            [("Not now", self.start), ("Read more" if news else "What's new", lambda: Gio.AppInfo.launch_default_for_uri(new["page"], None))], [("Update now", lambda: self.renew(new))])
     def renew(self, new):
         bar = Gtk.ProgressBar(); word = label("Downloading.", "small"); self.page("Updating this setup", "This only takes a moment. Leave the window open.", box(True, 12, bar, word))
         self.busy = True
