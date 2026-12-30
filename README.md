@@ -61,6 +61,12 @@ Double-click **START-HERE** again to:
 - **Fix a problem** or put the shortcuts and pictures back
 - **Set up again** from the start. Your old settings are backed up first
 
+### It keeps itself up to date
+
+From version 3.0.0, opening **START-HERE** checks this page for a newer version of the setup. If there is one, it asks. Press **Update now** and it downloads it, replaces itself in the same folder and opens again. Press **Not now** and it carries on as normal. If anything goes wrong, the version you had is put back.
+
+Have an older version? Download 3.0.0 from the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest). Your game, saves and settings stay as they are.
+
 ## Steam Deck, Legion Go and ROG Ally presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
@@ -94,6 +100,7 @@ The window says what happened and what to do. Press **Try again** once you've fi
 - Writes PengVIn's settings, after backing up any you already have
 - Adds two Steam shortcuts, after backing up your shortcut list, plus desktop and menu shortcuts. The game's pictures are downloaded from SteamGridDB. Pictures you picked yourself are left alone
 - Installs LocalSend, only if you say your files are on a PC
+- Asks GitHub for this setup's newest version each time you open it. Nothing about you or your device is added to that
 
 Radicle is peer-to-peer, so while it's running your device may share PengVIn's public source code with others.
 

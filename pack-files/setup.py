@@ -5,10 +5,12 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.dont_write_bytecode = True
+import updater
 
 HERE = Path(__file__).resolve().parent; HOME = Path.home()
 CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "PengVIn"
-ISSUES = "https://github.com/Discodave-Glitch/pengvin-deck-pack/issues/new"
+ISSUES = updater.PAGE + "/issues/new"
 PENGVIN = HOME / ".local/share/PengVIn/current/pengvin"; SAVED = CFG / "pack.json"; UNFINISHED = HERE / "logs/unfinished"
 NAMES = {"deck": "Steam Deck", "machine": "Steam Machine", "legion": "Legion Go", "ally": "ROG Ally", "pc": "Linux PC"}
 STEPS = ["Check", "Get PengVIn", "Build", "Graphics", "Settings", "Shaders", "Shortcuts"]
@@ -53,6 +55,7 @@ button.pick:focus { border-color: #7fa3ad; } button.pick:checked:focus { border-
 .ok { background: #2c9a6c; color: #fff; border-radius: 16px; min-width: 32px; min-height: 32px; font-weight: 800; }
 .todo { background: #1d4152; color: #9dbcc4; border-radius: 16px; min-width: 32px; min-height: 32px; font-weight: 800; }
 progressbar trough, progressbar progress { min-height: 8px; border-radius: 4px; border: none; } progressbar trough { background: #1d4152; } progressbar progress { background: #e2b65a; }
+button.mini { padding: 6px 16px; border-radius: 10px; } button.mini label { font-size: 15px; }
 entry { background: #0e2a3a; color: #fff7e6; border: 2px solid #7fa3ad; border-radius: 13px; padding: 12px 18px; font-size: 21px; caret-color: #fff7e6; } entry:focus { border-color: #e2b65a; }
 checkbutton check { min-width: 26px; min-height: 26px; border-radius: 7px; background: #0e2a3a; border: 2px solid #7fa3ad; } checkbutton check:checked { background: #2c9a6c; color: #fff; }
 textview, textview text { background: #07080c; color: #c9d2df; font-family: monospace; font-size: 13px; }
@@ -144,7 +147,7 @@ class App:
         d = subprocess.run(["bash", str(HERE / "engine.sh"), "--detect"], capture_output=True, text=True).stdout.rstrip("\n").split("\t")
         self.real, self.gpu, self.vram, self.box, self.distro, go = d if len(d) == 6 else ("pc", "none", "0", "0", "Linux", "0"); self.go = go == "1"
         self.o = {"DEVICE": self.saved.get("device") or self.real, "GAME": self.game_in_config()}; self.pw = ""; self.result = {}
-        self.start(); self.win.show_all(); GLib.timeout_add(40, self.tick); GLib.timeout_add(3000, self.alive)
+        self.hello(); self.win.show_all(); GLib.timeout_add(40, self.tick); GLib.timeout_add(3000, self.alive)
 
     # ---- drawing
     def tick(self):
@@ -193,6 +196,35 @@ class App:
         except OSError: return ""
         return g[1] if g and (Path(g[1]) / "game_scarlett_master.exe").is_file() else ""
 
+    # ---- keeping this setup itself up to date
+    def hello(self):
+        if "PACK_OPENED" in os.environ: self.start(); GLib.timeout_add(700, lambda: updater.opened() and False); return   # an update opened this window
+        self.looked = False
+        def answer(new):
+            if self.looked: return False
+            self.looked = True; self.offer(new) if new else self.start(); return False
+        self.page("PengVIn Setup", "Checking for a newer version of this setup.", None, [("Close", self.quit)])
+        def look(): updater.tidy(); new = updater.check(); GLib.idle_add(answer, new)
+        threading.Thread(target=look, daemon=True).start(); GLib.timeout_add(4000, answer, None)
+    def offer(self, new):
+        have = ".".join(map(str, updater.mine()))
+        self.page("A new version of this setup is out", f"You have {have}. The new one is <b>{new['version']}</b>.", card(
+            row("✓", "It downloads and replaces itself in this same folder", "ok"), row("✓", "Then it opens again by itself", "ok"), row("✓", "Your game, saves and PengVIn settings aren't touched", "ok")),
+            [("Not now", self.start), ("What's new", lambda: Gio.AppInfo.launch_default_for_uri(new["page"], None))], [("Update now", lambda: self.renew(new))])
+    def renew(self, new):
+        bar = Gtk.ProgressBar(); word = label("Downloading.", "small"); self.page("Updating this setup", "This only takes a moment. Leave the window open.", box(True, 12, bar, word))
+        self.busy = True
+        def work():
+            try:
+                w = updater.download(new, lambda part: GLib.idle_add(bar.set_fraction, part)); GLib.idle_add(word.set_text, "Opening the new version.")
+                updater.reopen(w, updater.swap(w)); GLib.idle_add(finish, "")
+            except Exception as e: GLib.idle_add(finish, f"{e}" if type(e) is OSError and not e.errno else "Check the internet connection, or carry on and try another day.")
+        def finish(bad):
+            self.busy = False
+            if not bad: Gtk.main_quit()
+            else: self.page("The setup couldn't update itself", esc(bad) + "\nThe version you have is back as it was, and still works.", None, [("Close", self.quit), ("Try again", lambda: self.renew(new))], [("Carry on", self.start)])
+            return False
+        threading.Thread(target=work, daemon=True).start()
     def start(self):
         # Installed by an older pack, or without one? Show the same choices, unless it's this pack's own first install that stopped part way.
         if PENGVIN.exists() and (self.saved.get("done") or (self.game_in_config() and not UNFINISHED.exists())): return self.menu()
@@ -463,7 +495,17 @@ class App:
         sub = "The game and PengVIn Launcher are on your desktop" + (" and in Steam.\nIn Gaming Mode they're under <b>Non-Steam</b>." if steam else ".")
         if self.o.get("GAME", "").startswith(("/run/media/", "/media/", "/mnt/")): sub += "\nThe game is on another drive. <b>Keep it plugged in to play.</b>"
         if r.get("gpu") == "nvidia": sub += "\n<b>NVIDIA is early testing.</b> Save your work before you play."
-        self.page("All done", sub, card(*rows), [("Close", self.quit), ("Report a problem", self.report)], [("Play", self.play)])
+        self.page("All done", sub, box(True, 14, card(*rows), self.share()) if steam and not old and sub.count("\n") < 3 else card(*rows), [("Close", self.quit), ("Report a problem", self.report)], [("Play", self.play)])
+    def share(self):
+        import cairo
+        qr = cairo.ImageSurface.create_from_png(str(HERE / "qr.png")); n = 124
+        def draw(w, c): c.scale(n / qr.get_width(), n / qr.get_height()); c.set_source_surface(qr, 0, 0); c.paint()
+        code = Gtk.DrawingArea(); code.set_size_request(n, n); code.connect("draw", draw); code.set_valign(Gtk.Align.CENTER)
+        copy = Gtk.Button(label="Copy link"); site = Gtk.Button(label="Open GitHub page"); [b.get_style_context().add_class("mini") for b in (copy, site)]
+        def link(_): c = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD); c.set_text(updater.PAGE, -1); c.store(); copy.set_label("Copied")
+        copy.connect("clicked", link); site.connect("clicked", lambda _: Gio.AppInfo.launch_default_for_uri(updater.PAGE, None))
+        words = box(True, 8, label("Did this help?", "big"), label("Scan with your phone to leave a star on GitHub or share with friends."), box(False, 10, copy, site)); words.set_valign(Gtk.Align.CENTER)
+        b = box(False, 22, code, words); b.get_style_context().add_class("card"); return b
     def play(self):
         f = HOME / ".local/share/applications/pengvin-pack-game.desktop"; m = re.search(r"^Exec=(.*)$", f.read_text(), re.M) if f.exists() else None
         if m: subprocess.Popen(GLib.shell_parse_argv(m[1].replace("%%", "%"))[1], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); self.quit()
@@ -509,6 +551,7 @@ class App:
                   [("Close", self.quit), ("Copy", copy)], [("Open GitHub", github)], art=False)
     def closing(self, *_): return not self.quit()
     def quit(self):
+        if getattr(self, "busy", False): return False   # swapping its own files takes a moment
         if self.proc and not self.last[0]:
             d = Gtk.MessageDialog(transient_for=self.win, modal=True, buttons=Gtk.ButtonsType.YES_NO, text="Stop installing?"); d.format_secondary_text("Open START-HERE again later and it carries on.")
             yes = d.run() == Gtk.ResponseType.YES; d.destroy()
