@@ -301,7 +301,7 @@ class App:
         rows = card(*(row("!", t) for t in ("Save your work and close everything else first", "It can <b>freeze or restart your whole PC</b>", "Expect crashes, glitches and low frame rates", "This pack hasn't been tested on an NVIDIA card yet")))
         tick = Gtk.CheckButton(); tick.add(label("I understand it's untested and may not work")); tick.set_margin_start(6)
         def go(): self.o["NVIDIA_OK"] = "1"; self.check_device()
-        b = self.page("NVIDIA is early testing", "PengVIn's NVIDIA support is a preview. Its makers say it isn't ready to play.\nYou can still try it, but expect problems.", box(True, 14, rows, tick), [("Stop here", self.quit)], [("Try it anyway", go)])[-1]
+        b = self.page("NVIDIA is early testing", "PengVIn's NVIDIA support is new and only in its Nightly version.\nYou can try it, but expect problems.", box(True, 14, rows, tick), [("Stop here", self.quit)], [("Try it anyway", go)])[-1]
         b.set_sensitive(False); tick.connect("toggled", lambda t: b.set_sensitive(t.get_active()))
     def files(self):
         rows = []
