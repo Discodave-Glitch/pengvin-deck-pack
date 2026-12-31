@@ -30,8 +30,12 @@ if "recommended" not in theirs or "output" not in had.get("display", {}): sys.ex
 ours_text = (HERE / "deck-presets.toml").read_text(encoding="utf-8"); piece = blocks(ours_text); ours = tomllib.loads(ours_text)["profile"]
 # Recommended as this pack gave it before 3.2.0, before and after builds that don't know fast_simulation.
 old = ours["original"]; known = [old, {k: v for k, v in old.items() if k != "title"}]
-changed = [n for n in ours if n in theirs and theirs[n] != ours[n] and not (n == "recommended" and theirs[n] in known)]
-todo = [n for n in ours if theirs.get(n) != ours[n]]
+def core(p):   # PengVIn's launcher drops these retired settings when it saves, so they don't count as a change
+    if not isinstance(p, dict) or not isinstance(p.get("display"), dict): return p
+    return {**p, "display": {k: v for k, v in p["display"].items() if v is not True or k not in ("load_ray_tracing", "advanced_graphics")}}
+known = [core(k) for k in known]
+todo = [n for n in ours if core(theirs.get(n)) != core(ours[n])]
+changed = [n for n in todo if n in theirs and not (n == "recommended" and core(theirs[n]) in known)]
 if not todo: sys.exit(3)
 if changed and say not in ("replace", "keep"): print(", ".join(changed)); sys.exit(5)
 if say == "keep": todo = [n for n in todo if n not in changed]
