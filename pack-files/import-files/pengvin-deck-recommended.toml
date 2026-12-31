@@ -1,4 +1,4 @@
-# PengVIn Steam Deck settings - RECOMMENDED: our pick after the most driving.
+# PengVIn Steam Deck settings - RECOMMENDED: smoothest all-rounder. 4x frame generation.
 # Import in the PengVIn launcher: Settings -> Import and export -> Import settings.
 # The audio crackle fix is not carried by imports (PengVIn skips driver settings): run 2-Apply-Deck-Settings for it.
 settings = "pengvin"
@@ -25,6 +25,7 @@ frame_generation_guard = false
 upscaler = "fsr4"
 fsr4_model = "int8_rdna2"
 frame_generation = "xefg"
+frame_generation_frames = 4
 upscaler_quality = "balanced"
 fsr_sharpness = 0.8
 advanced_graphics = true
