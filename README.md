@@ -75,10 +75,15 @@ Open **PengVIn Launcher** to change preset, then close it before you play.
 |---|---|
 | `recommended` (default) | Start here. The smoothest all-rounder |
 | `quick` | The quickest controls, with a few more hitches |
-| `steady` | The fewest hitches and less battery use. The slowest controls |
+| `steady` | The fewest hitches. The slowest controls |
 | `original` | What `recommended` was before version 3.2.0 |
 
 The first three use Intel's XeSS frame generation at 4x. The game itself runs at about 10 to 15 frames per second and frame generation fills in the rest, so it looks smoother than it feels.
+
+Two tips:
+
+- **Number plates or mirrors look doubled?** That's from the 4x. In **PengVIn Launcher**, open **Settings → Graphics → Frame Generation** and set **Multiplier** to **3x**. It's cleaner but a bit less smooth.
+- **Leave the Upscaling settings in the game's pause menu alone.** On a Steam Deck they say FSR 3.1 even while FSR 4 is running, and changing them there can save the wrong one. Use PengVIn Launcher instead.
 
 **Already have the pack?** Open START-HERE and press **Update presets**. It takes seconds and nothing is rebuilt. Your old settings are saved first, the preset you picked stays picked, and it asks before replacing any you've changed. `alternative` and `basic` stay if you have them.
 

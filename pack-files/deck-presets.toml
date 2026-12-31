@@ -52,7 +52,7 @@ vehicle_max_texture_quality = "low"
 lod_scale = 0.25
 grass_lod = 0.25
 
-# STEADY: 10 real frames per second, for the fewest hitches and less battery use. The slowest controls.
+# STEADY: 10 real frames per second, for the fewest hitches. The slowest controls.
 # global_illumination_quality must stay above low for the lighting.
 [profile.steady.title]
 fast_simulation = true
