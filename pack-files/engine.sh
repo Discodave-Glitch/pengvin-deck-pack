@@ -14,6 +14,7 @@ cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/PengVIn"; cfg="$cfg_dir/config.toml"
 exec 4<&0; [[ -z "$UI" ]] || exec </dev/null   # answers from the window come in on 4
 
 . "$pack/get-pengvin.sh"
+. "$pack/full-speed.sh"
 step(){ [[ -z "$UI" ]] || printf '@@STEP %s\n' "$1"; printf '\n========== %s of 7  %s\n' "$1" "$2"; }
 note(){ [[ -z "$UI" ]] || printf '@@RESULT %s\n' "$*"; }
 problem(){ [[ -z "$UI" ]] || printf '@@PROBLEM %s|%s\n' "$1" "$2"; printf '\nSTOPPED: %s\nFix that, then open START-HERE again. It carries on from where it got to.\n' "$2"; exit 1; }
@@ -252,6 +253,7 @@ if name: d["profile"] = name
 json.dump(d, open(p, "w"), indent=2)
 PY
 fi
+add_full_speed
 profile=(); [[ -z "$preset" ]] || profile=(--profile "$preset")
 [[ $gpu == none ]] || driver --config "$cfg" "${profile[@]}"
 

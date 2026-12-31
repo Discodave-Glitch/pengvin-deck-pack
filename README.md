@@ -75,12 +75,27 @@ Open **PengVIn Launcher** to change preset, then close it before you play.
 |---|---|
 | `recommended` (default) | Start here. The smoothest to look at |
 | `quick` | The quickest controls, with a few more hitches |
-| `steady` | The fewest hitches, but the game runs in slow motion, at about two thirds of its proper speed. Best avoided for now |
-| `original` | What `recommended` was before version 3.2.0. Less smooth, but the game runs slightly faster |
+| `steady` | The fewest hitches, with slower controls |
+| `original` | What `recommended` was before version 3.2.0. Less smooth |
 
 The first three use Intel's XeSS frame generation at 4x. The game itself runs at about 10 to 15 frames per second and frame generation fills in the rest, so it looks smoother than it feels.
 
-**The game runs slower than it should on a Steam Deck.** Below 15 real frames per second, the game's own clock slows down too, and frame generation can't change that. On our test route `recommended` and `quick` ran at about 76% of normal speed, `original` at about 81% and `steady` at about 66%. We're looking into a fix.
+### Full Speed
+
+Below 15 real frames per second the game used to run in slow motion, and frame generation can't change that. From version 3.2.1 the pack adds **Full Speed**, a small PengVIn mod that fixes it. It's on for every preset. On our test route:
+
+| Preset | Game speed before | With Full Speed |
+|---|---|---|
+| `recommended` | 74% | 99% |
+| `quick` | 74% | 97% |
+| `original` | 79% | 99% |
+| `steady` | 66% | 99% |
+
+It costs 1 to 4 of the frames per second you see. If the game feels too fast, pause it, open **Settings → PengVIn → Mods** and turn **Game speed** down. To switch it off completely, use the **Mods** tab in PengVIn Launcher. Updates leave your choice alone.
+
+It only changes the running game's memory. No game files are touched, and the source is in `pack-files/full-speed`. It's only been tested on a Steam Deck, so that's the only place the pack adds it.
+
+**Already have the pack?** Open START-HERE, press **Update now**, then **Update presets**.
 
 Two tips:
 

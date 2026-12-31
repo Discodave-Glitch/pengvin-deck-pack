@@ -6,6 +6,7 @@ update_presets(){
     [[ -f "$cfg" ]] || problem preset-old "There are no settings here yet."
     [[ -z "$box" ]] || in_box true </dev/null || problem podman "The box PengVIn runs in didn't start."
     trap 'rm -f -- "$cfg.new"' EXIT
+    add_full_speed
     echo "Putting in the newest presets."
     said=$(python3 -I "$pack/update-presets.py" "$cfg" "$new" 2>&1) || code=$?
     if (( code == 5 )); then

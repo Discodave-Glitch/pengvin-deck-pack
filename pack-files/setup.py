@@ -252,7 +252,7 @@ class App:
                               ("Set up again", "Puts the pack's own settings back. Yours are saved first.", self.device)):
             b = Gtk.Button(); b.add(box(True, 4, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
         if self.deck(self.saved.get("device") or self.real):
-            b = Gtk.Button(); b.add(box(True, 4, label("Update presets", "big"), label("Puts in the newest Steam Deck presets. Takes seconds, and nothing is rebuilt.", "small"))); b.connect("clicked", lambda *_: self.presets()); rows.insert(1, b)
+            b = Gtk.Button(); b.add(box(True, 4, label("Update presets", "big"), label("Puts in the newest Steam Deck presets and the speed fix. Takes seconds, and nothing is rebuilt.", "small"))); b.connect("clicked", lambda *_: self.presets()); rows.insert(1, b)
         self.page("PengVIn is installed", "What would you like to do?", box(True, 14, *rows), [("Close", self.quit)], [("Play", self.play)])
     def tuned(self, dev): return dev == "deck" or (dev in ("legion", "ally") and self.go)   # who gets the pack's own handheld settings
     def deck(self, dev): return dev == "deck" and self.real in ("deck", "pc")   # who gets the Steam Deck presets
@@ -263,7 +263,8 @@ class App:
         r = self.result.get("presets"); kept = self.result.get("kept", "").split(", ") if self.result.get("kept") else []
         rows = [row("✓", f"<b>{n}</b>", "ok", "Yours, left as it was" if n in kept else t) for n, t in (("recommended", "Smoothest all-rounder"), ("quick", "Quickest controls, a few more hitches"), ("steady", "Fewest hitches, slower controls"), ("original", "What recommended was before"))]
         sub = "The ones you changed were left alone." if kept else "You already have the newest presets." if r == "same" else "Your old settings were saved first."
-        self.page("The presets are up to date", f"{sub} To change preset, open <b>PengVIn Launcher</b>, pick one, then close it before you play.", card(*rows), [("Close", self.quit), ("Back", self.menu)], [("Play", self.play)])
+        fix = {"new": " The speed fix is in too.", "failed": " The speed fix couldn't be put in, but the game still works without it."}.get(self.result.get("speed"), "")
+        self.page("The presets are up to date", f"{sub}{fix} To change preset, open <b>PengVIn Launcher</b>, pick one, then close it before you play.", card(*rows), [("Close", self.quit), ("Back", self.menu)], [("Play", self.play)])
     def fixes(self):
         dev = self.saved.get("device") or self.real
         def go(**o): self.o = {"DEVICE": dev, "GAME": self.game_in_config(), **o}; self.check_device()
