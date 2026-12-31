@@ -260,9 +260,9 @@ class App:
         self.o = {"DEVICE": "deck", "GAME": self.game_in_config()}; self.result = {}
         self.page("Updating the presets", "This only takes a moment.", None, [("Stop", self.quit)]); self.run("presets", self.preset_done)
     def preset_done(self):
-        r = self.result.get("presets"); kept = r == "keep"
-        rows = [row("✓", f"<b>{n}</b>", "ok", t) for n, t in (("recommended", "Smoothest all-rounder"), ("quick", "Quickest controls, a few more hitches"), ("steady", "Fewest hitches, slower controls"), ("original", "What recommended was before"))]
-        sub = "You already have the newest presets." if r == "same" else "The ones you changed were left alone." if kept else "Your old settings were saved first."
+        r = self.result.get("presets"); kept = self.result.get("kept", "").split(", ") if self.result.get("kept") else []
+        rows = [row("✓", f"<b>{n}</b>", "ok", "Yours, left as it was" if n in kept else t) for n, t in (("recommended", "Smoothest all-rounder"), ("quick", "Quickest controls, a few more hitches"), ("steady", "Fewest hitches, slower controls"), ("original", "What recommended was before"))]
+        sub = "The ones you changed were left alone." if kept else "You already have the newest presets." if r == "same" else "Your old settings were saved first."
         self.page("The presets are up to date", f"{sub} To change preset, open <b>PengVIn Launcher</b>, pick one, then close it before you play.", card(*rows), [("Close", self.quit), ("Back", self.menu)], [("Play", self.play)])
     def fixes(self):
         dev = self.saved.get("device") or self.real

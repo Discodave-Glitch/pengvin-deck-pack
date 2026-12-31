@@ -9,7 +9,7 @@ update_presets(){
     echo "Putting in the newest presets."
     said=$(python3 -I "$pack/update-presets.py" "$cfg" "$new" 2>&1) || code=$?
     if (( code == 5 )); then
-        if ask presets "You've changed these yourself: $said. Replace them with the new ones? A copy of your settings is saved first."; then say=replace; else say=keep; fi
+        if ask presets "You've changed these yourself: $said. Replace them with the new ones? A copy of your settings is saved first."; then say=replace; else say=keep; note kept "$said"; fi
         code=0; said=$(python3 -I "$pack/update-presets.py" "$cfg" "$new" "$say" 2>&1) || code=$?
     fi
     [[ -z "$said" ]] || echo "$said"
