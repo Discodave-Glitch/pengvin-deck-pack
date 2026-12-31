@@ -93,9 +93,9 @@ Below 15 real frames per second the game used to run in slow motion, and frame g
 
 It costs 1 to 4 of the frames per second you see. If the game feels too fast, pause it, open **Settings → PengVIn → Mods** and turn **Game speed** down. To switch it off completely, use the **Mods** tab in PengVIn Launcher. Updates leave your choice alone.
 
-It only changes the running game's memory. No game files are touched, and the source is in `pack-files/full-speed`. The pack adds it on a Steam Deck, Legion Go and ROG Ally. It's only been tested on a Steam Deck so far. If your handheld already runs above 15 real frames per second, you won't notice much difference.
+It only changes the running game's memory. No game files are touched, and the source is in `pack-files/full-speed`. The pack adds it on a Steam Deck, Legion Go, ROG Ally and other handhelds with SteamOS or Bazzite. It's only been tested on a Steam Deck so far. If your handheld already runs above 15 real frames per second, you won't notice much difference.
 
-**Already have the pack?** Open START-HERE, press **Update now**, then **Update presets** on a Steam Deck or **Update PengVIn** on a Legion Go or ROG Ally.
+**Already have the pack?** Open START-HERE, press **Update now**, then **Update presets** on a Steam Deck or **Update PengVIn** on any other handheld.
 
 Two tips:
 
