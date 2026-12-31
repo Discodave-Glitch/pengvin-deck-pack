@@ -13,6 +13,7 @@
 #define FIFTEENTH 0x6159ec0u            /* the 1/15 it loads, which much other code shares */
 #define LONGEST   (1.f / 8)
 #define SLOWEST   70
+#define START     95                    /* where the slider starts */
 #define GAME_TIMER 0x582C0998B0981713ull
 static const pengvin_host_api_t *H;
 static bool tried;
@@ -82,6 +83,6 @@ bool pengvin_mod_entry(const pengvin_host_api_t *host, pengvin_mod_callbacks_t *
     H = host;
     /* Not register_int: the menu shows a whole number as its place in the range, "31 / 31", and no bar. */
     speed = H->config.register_float(H->config.ctx, PENGVIN_UTF8_LIT("speed"), PENGVIN_UTF8_LIT("Game speed (%)"),
-        PENGVIN_UTF8_LIT("100 is normal speed. Go lower if the game feels too fast. It changes straight away."), 100, SLOWEST, 100, 1, NULL, 0);
+        PENGVIN_UTF8_LIT("100 is normal speed. Go lower if the game feels too fast. It changes straight away."), START, SLOWEST, 100, 1, NULL, 0);
     cb->tick = on_tick; return true;
 }

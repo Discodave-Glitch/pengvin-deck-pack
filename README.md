@@ -84,16 +84,18 @@ The first three use Intel's XeSS frame generation at 4x. The game itself runs at
 
 Below 15 real frames per second the game used to run in slow motion, and frame generation can't change that. From version 3.2.1 the pack adds **Full Speed**, a small PengVIn mod that fixes it. It's on for every preset. On our test route:
 
-| Preset | Game speed before | With Full Speed |
+| Preset | Game speed before | Full Speed, slider at 100 |
 |---|---|---|
 | `recommended` | 74% | 99% |
 | `quick` | 74% | 97% |
 | `original` | 79% | 99% |
 | `steady` | 66% | 99% |
 
-It costs 1 to 4 of the frames per second you see. If the game feels too fast, pause it, open **Settings → PengVIn → Mods** and turn **Game speed** down. To switch it off completely, use the **Mods** tab in PengVIn Launcher. Updates leave your choice alone.
+It costs 1 to 4 of the frames per second you see.
 
-It only changes the running game's memory. No game files are touched, and the source is in `pack-files/full-speed`. The pack adds it on a Steam Deck, Legion Go, ROG Ally and other handhelds with SteamOS or Bazzite. It's only been tested on a Steam Deck so far. If your handheld already runs above 15 real frames per second, you won't notice much difference.
+There's a **Game speed** slider, from 70 to 100. It starts at 95, just under normal speed. To change it, pause the game and open **Settings → PengVIn → Mods**. 100 is normal speed. To switch it off completely, use the **Mods** tab in PengVIn Launcher. Updates leave your choice alone.
+
+It only changes the running game's memory. No game files are touched, and the source is in `pack-files/full-speed`. The pack adds it on a Steam Deck, Legion Go, ROG Ally and other handhelds with SteamOS or Bazzite. It's only been tested on a Steam Deck so far. If your handheld already runs above 15 real frames per second, set the slider to 100.
 
 **Already have the pack?** Open START-HERE, press **Update now**, then **Update presets** on a Steam Deck or **Update PengVIn** on any other handheld.
 
