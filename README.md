@@ -73,12 +73,14 @@ Open **PengVIn Launcher** to change preset, then close it before you play.
 
 | Preset | Best for |
 |---|---|
-| `recommended` (default) | Start here. The smoothest all-rounder |
+| `recommended` (default) | Start here. The smoothest to look at |
 | `quick` | The quickest controls, with a few more hitches |
-| `steady` | The fewest hitches. The slowest controls |
-| `original` | What `recommended` was before version 3.2.0 |
+| `steady` | The fewest hitches, but the game runs in slow motion, at about two thirds of its proper speed. Best avoided for now |
+| `original` | What `recommended` was before version 3.2.0. Less smooth, but the game runs slightly faster |
 
 The first three use Intel's XeSS frame generation at 4x. The game itself runs at about 10 to 15 frames per second and frame generation fills in the rest, so it looks smoother than it feels.
+
+**The game runs slower than it should on a Steam Deck.** Below 15 real frames per second, the game's own clock slows down too, and frame generation can't change that. On our test route `recommended` and `quick` ran at about 76% of normal speed, `original` at about 81% and `steady` at about 66%. We're looking into a fix.
 
 Two tips:
 
