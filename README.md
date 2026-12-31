@@ -58,6 +58,7 @@ Double-click **START-HERE** again to:
 
 - **Update** PengVIn and keep your own settings
 - **Fix a problem** or put the shortcuts and pictures back
+- **Update presets** on a Steam Deck. It puts in the newest ones without rebuilding anything
 - **Set up again** from the start. Your old settings are backed up first
 
 ### It keeps itself up to date
@@ -66,19 +67,24 @@ From version 3.0.0, opening **START-HERE** checks this page for a newer version 
 
 Have an older version? Download 3.0.0 from the [latest release](https://github.com/Discodave-Glitch/pengvin-deck-pack/releases/latest). Your game, saves and settings stay as they are.
 
-## Steam Deck, Legion Go and ROG Ally presets
+## Steam Deck presets
 
 Open **PengVIn Launcher** to change preset, then close it before you play.
 
 | Preset | Best for |
 |---|---|
-| `recommended` (default) | Start here. Our pick after the most driving |
-| `alternative` | Try this if the picture looks wrong on recommended |
-| `basic` | Lightest graphics. Indoors can glow white |
+| `recommended` (default) | Start here. The smoothest all-rounder |
+| `quick` | The quickest controls, with a few more hitches |
+| `steady` | The fewest hitches and less battery use. The slowest controls |
+| `original` | What `recommended` was before version 3.2.0 |
 
-Used an older version of this pack? `rt-clear` is now `recommended` and `low` is now `basic`. `medium` and `rt-fast` are gone. **Update** leaves your old presets alone. **Set up again** switches you to the new ones and carries over your play time and achievements.
+The first three use Intel's XeSS frame generation at 4x. The game itself runs at about 10 to 15 frames per second and frame generation fills in the rest, so it looks smoother than it feels.
 
-They aim for 15 real frames per second, shown as 30 with frame generation. Busy parts of the city can dip below that.
+**Already have the pack?** Open START-HERE and press **Update presets**. It takes seconds and nothing is rebuilt. Your old settings are saved first, the preset you picked stays picked, and it asks before replacing any you've changed. `alternative` and `basic` stay if you have them.
+
+## Legion Go and ROG Ally presets
+
+These keep the older set until the new ones have been tested there: `recommended` (default), `alternative` if the picture looks wrong, and `basic` for the lightest graphics, where indoors can glow white.
 
 ## If something goes wrong
 

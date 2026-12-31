@@ -1,0 +1,103 @@
+# The Steam Deck's presets. A Legion Go and a ROG Ally still use the ones in deck-settings.toml, until these are tested there.
+# Each one goes over the base settings at the top of deck-settings.toml. "Update presets" puts these in without changing anything else.
+
+# RECOMMENDED: smoothest all-rounder. 4x frame generation.
+# global_illumination_quality must stay above low for the lighting.
+[profile.recommended.title]
+fast_simulation = true
+
+[profile.recommended.display]
+frame_generation_frames = 4
+upscaler_quality = "balanced"
+radiance_cache = true
+small_objects = "fewest"
+load_ray_tracing = true
+ray_tracing = "custom"
+ray_traced_lighting = true
+ray_traced_reflections = true
+ray_traced_shadows = false
+fsr_sharpness = 0.8
+
+[profile.recommended.graphics]
+shadow_soft_shadows = "low"
+global_illumination_quality = "medium"
+texture_quality = "low"
+vehicle_max_texture_quality = "low"
+lod_scale = 0.25
+grass_lod = 0.25
+
+# QUICK: the quickest controls, with a few more hitches.
+# global_illumination_quality must stay above low for the lighting.
+[profile.quick.title]
+fast_simulation = true
+
+[profile.quick.display]
+frame_generation_frames = 4
+frame_start = "gpu_wait"
+upscaler_quality = "balanced"
+radiance_cache = true
+small_objects = "fewest"
+load_ray_tracing = true
+ray_tracing = "custom"
+ray_traced_lighting = true
+ray_traced_reflections = true
+ray_traced_shadows = false
+fsr_sharpness = 0.8
+
+[profile.quick.graphics]
+shadow_soft_shadows = "low"
+global_illumination_quality = "medium"
+texture_quality = "low"
+vehicle_max_texture_quality = "low"
+lod_scale = 0.25
+grass_lod = 0.25
+
+# STEADY: 10 real frames per second, for the fewest hitches and less battery use. The slowest controls.
+# global_illumination_quality must stay above low for the lighting.
+[profile.steady.title]
+fast_simulation = true
+
+[profile.steady.display]
+frame_generation_frames = 4
+frame_interval = 100.0
+upscaler_quality = "balanced"
+radiance_cache = true
+small_objects = "fewest"
+load_ray_tracing = true
+ray_tracing = "custom"
+ray_traced_lighting = true
+ray_traced_reflections = true
+ray_traced_shadows = false
+fsr_sharpness = 0.8
+
+[profile.steady.graphics]
+shadow_soft_shadows = "low"
+global_illumination_quality = "medium"
+texture_quality = "low"
+vehicle_max_texture_quality = "low"
+lod_scale = 0.25
+grass_lod = 0.25
+
+# ORIGINAL: what recommended was before version 3.2.0.
+# global_illumination_quality must stay above low for the lighting.
+[profile.original.title]
+fast_simulation = true
+
+[profile.original.display]
+upscaler_quality = "balanced"
+radiance_cache = true
+small_objects = "fewest"
+load_ray_tracing = true
+ray_tracing = "custom"
+ray_traced_lighting = true
+ray_traced_reflections = true
+ray_traced_shadows = false
+fsr_sharpness = 0.8
+
+[profile.original.graphics]
+shadow_soft_shadows = "low"
+global_illumination_quality = "medium"
+texture_quality = "low"
+vehicle_max_texture_quality = "low"
+lod_scale = 0.25
+grass_lod = 0.25

@@ -22,6 +22,9 @@ podman container exists pengvin 2>/dev/null || fail "The 'pengvin' container doe
 pgrep -f '^[^ ]*/PengVIn/[^ ]*/pengvin( |$)' >/dev/null && fail "PengVIn is running. Quit it (and its launcher) first, then run this again."
 echo "OK"
 
+# A Legion Go and a ROG Ally (PACK_HANDHELD) keep the older presets until the new ones are tested there.
+presets=(recommended quick steady original); [[ -z "${PACK_HANDHELD:-}" ]] || presets=(recommended alternative basic)
+
 say "Choosing the game folder"
 game=""
 if [[ -f "$cfg" ]]; then game=$(sed -n 's/^game = "\(.*\)"$/\1/p' "$cfg" | head -1); fi
@@ -51,8 +54,7 @@ if (( vram > 0 && vram < 3500 )); then
 WARNING: these settings were tuned with 4 GB of graphics memory. With 1 GB the game runs
 out of memory, stutters and slows down. Strongly recommended: power off, hold Volume Up +
 Power, choose Setup Utility -> Advanced -> UMA Frame Buffer Size -> 4G -> Save & Exit.
-For now, a lighter low-memory version of the settings will be applied. Use basic:
-the others need more memory.
+For now, a lighter low-memory version of the settings will be applied.
 EOT
 fi
 
@@ -61,7 +63,7 @@ mkdir -p "$cfg_dir"
 backup=""
 if [[ -f "$cfg" ]]; then backup="$cfg.bak-pack-$stamp"; cp -p "$cfg" "$backup"; echo "Old config backed up to $backup"; fi
 tmp="$cfg.new-$stamp"
-{ printf 'game = "%s"\n\n' "$game"; cat "$pack/deck-settings.toml"; } > "$tmp"
+{ printf 'game = "%s"\n\n' "$game"; if [[ -n "${PACK_HANDHELD:-}" ]]; then cat "$pack/deck-settings.toml"; else sed '/^# RECOMMENDED: /,$d' "$pack/deck-settings.toml"; sed '1,/^$/d' "$pack/deck-presets.toml"; fi; } > "$tmp"
 # The PULSE_SERVER line silences a DualSense controller's own speaker.
 [[ -z "${PACK_DUALSENSE:-}" ]] || sed -i '/^PULSE_SERVER = /d' "$tmp"
 # The ROG Ally's screen is 16:9, a little wider than the Deck's.
@@ -101,7 +103,7 @@ mv -f "$tmp" "$cfg"; chmod 600 "$cfg"
 
 say "Validating every profile with PengVIn (a launch from Steam refuses any conflict)"
 audio_on=0; grep -q '^PULSE_SERVER = ' "$cfg" && audio_on=1
-for prof in default recommended alternative basic; do
+for prof in default "${presets[@]}"; do
     # </dev/null: under timeout, distrobox would freeze waiting for the terminal.
     out=$(timeout 180 distrobox enter -n pengvin -- "$pengvin" run --config "$cfg" --profile "$prof" --dry-run 2>&1 </dev/null | sed 's/\x1b\[[0-9;]*m//g') && rc=0 || rc=$?
     # A setting that newer builds have dropped or renamed is only a note: PengVIn carries on without it.
@@ -127,13 +129,14 @@ else
     echo "Installed ~/.local/bin/pengvin-steam.sh"
 fi
 # PengVIn keeps play time and achievements under each preset's name, so the old pack's names have to move to the new ones.
-python3 -I - "$cfg_dir/gui.json" "${XDG_STATE_HOME:-$HOME/.local/state}/PengVIn" "$stamp" "${PACK_PRESET:-recommended}" <<'PY4' || echo "NOTE: play time and achievements stay under the old preset names."
+python3 -I - "$cfg_dir/gui.json" "${XDG_STATE_HOME:-$HOME/.local/state}/PengVIn" "$stamp" "${PACK_PRESET:-recommended}" "${PACK_HANDHELD:-}" <<'PY4' || echo "NOTE: play time and achievements stay under the old preset names."
 import json, os, shutil, sys
-gui, state, stamp, pick = sys.argv[1:]
+gui, state, stamp, pick, handheld = sys.argv[1:]
 old = {"rt-clear": "recommended", "rt-clear-lite": "alternative", "low": "basic"}
+gone = ("medium", "rt-fast") if handheld else ("medium", "rt-fast", "alternative", "basic")
 try: was = json.load(open(gui)).get("profile")
 except (OSError, ValueError, AttributeError): was = None
-moves = [(was, pick)] if was in (*old, "medium", "rt-fast") else []   # the one in use goes to the one picked now
+moves = [(was, pick)] if was in (*old, *gone) else []   # the one in use goes to the one picked now
 moves += [(a, b) for a, b in old.items() if a != was]
 for name, inside in (("playtime.json", None), ("achievements.json", "profiles")):
     p = os.path.join(state, name)
@@ -153,10 +156,10 @@ p, name = sys.argv[1:]; d = json.load(open(p)) if os.path.exists(p) else {"updat
 d["profile"] = name; json.dump(d, open(p, "w"), indent=2); print("Preset picked:", name)
 PY3
 elif [[ -f "$cfg_dir/gui.json" ]]; then
-    python3 -I - "$cfg_dir/gui.json" <<'PY2'
+    python3 -I - "$cfg_dir/gui.json" "${presets[@]}" <<'PY2'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p))
-if d.get("profile") not in ("recommended", "alternative", "basic"):
+if d.get("profile") not in sys.argv[2:]:
     if d.get("profile"): print("The old pick isn't in this pack:", d["profile"])
     d["profile"] = "recommended"; json.dump(d, open(p, "w"), indent=2)
 print("Profile picked in the PengVIn launcher:", d["profile"])
@@ -165,7 +168,7 @@ else
     echo "No profile picked yet: the base settings apply until you pick one in the PengVIn launcher."
 fi
 if [[ -s "$cfg_dir/steam-profile" ]]; then
-    echo "NOTE: $cfg_dir/steam-profile forces '$(head -c 40 "$cfg_dir/steam-profile")' for Steam. Delete that file if it isn't one of recommended, alternative, basic."
+    echo "NOTE: $cfg_dir/steam-profile forces '$(head -c 40 "$cfg_dir/steam-profile")' for Steam. Delete that file if it isn't one of ${presets[*]}."
 else
     echo "Steam launches use the profile picked in the PengVIn launcher."
 fi
@@ -174,17 +177,14 @@ if [[ -n "${PACK_AUTO:-}" ]]; then exit 0; fi
 
 cat <<EOT
 
-Done. Three profiles: pick one in the PengVIn launcher (it also applies to Steam launches):
-  recommended  start here: our pick after the most driving, no white glow indoors
-  alternative  try this if the picture looks wrong on recommended
-  basic        lightest graphics: interiors glow white
-All three output at $(sed -nE 's/^output = "(.*)"/\1/p' "$cfg" | head -1), so menu and phone text stays readable.
-The audio crackle fix applies to all three.
+Done. The profiles are: ${presets[*]}. Start with recommended.
+Pick one in the PengVIn launcher (it also applies to Steam launches). README.md says what each is for.
+All of them output at $(sed -nE 's/^output = "(.*)"/\1/p' "$cfg" | head -1), so menu and phone text stays readable.
+The audio crackle fix applies to all of them.
 
 What every profile shares:
-  - 15 real frames per second, doubled to 30 by XeFG frame generation
-  - fullscreen, FSR 4: Balanced with sharpening 0.8 (basic: Performance, 0.5)
-  - Series S base, mostly Low, ray tracing except in basic, audio crackle fix
+  - up to 15 real frames per second, with XeFG frame generation
+  - fullscreen, FSR 4 and the audio crackle fix
   - performance recordings saved in ~/.local/state/PengVIn/captures
 
 To play from Gaming Mode (first time only):

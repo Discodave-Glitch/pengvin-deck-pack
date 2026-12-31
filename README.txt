@@ -10,7 +10,7 @@ Unofficial, fan-made. No game files are included. You need your own legally obta
 
 Window doesn't open? Open a terminal in this folder and run:  bash START-HERE.sh
 
-To update PengVIn, fix a problem or set up again, double-click START-HERE again.
+To update PengVIn or the presets, fix a problem or set up again, double-click START-HERE again.
 
 Steam Decks need 4 GB of graphics memory. The window checks it and shows you how.
 NVIDIA graphics cards are early testing and could freeze or restart your PC.

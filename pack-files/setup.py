@@ -43,6 +43,9 @@ PROBLEMS = {
     "driver-memory": ("It ran out of memory", ["Restart your device, then go to Desktop Mode", "Keep games and web browsers closed", "Open START-HERE again. It carries on from here"]),
     "driver-build": ("The graphics driver didn't build", ["Restart your device, then go to Desktop Mode", "Open START-HERE again. It carries on from here", "Still stuck? Press <b>Report a problem</b>, so it can be fixed"]),
     "settings-old": ("Your old settings don't work any more", ["Close this and open START-HERE again", "Choose <b>Set up again</b>. It puts in new settings and keeps a copy of yours", "Your saves aren't touched"]),
+    "preset-new": ("These presets need a newer PengVIn", ["Close this and open START-HERE again", "Choose <b>Update PengVIn</b>, then <b>Update presets</b>", "Your settings weren't changed"]),
+    "preset-old": ("Your settings are too different", ["Close this and open START-HERE again", "Choose <b>Set up again</b>. It puts in the new presets and keeps a copy of your settings", "Your saves aren't touched"]),
+    "preset-device": ("These are only for the Steam Deck", ["Your settings weren't changed"]),
     "starter": ("The shortcuts couldn't be finished", RETRY),
     "steam-open": ("Steam is still open", ["Close Steam", "Press <b>Try again</b> to add the shortcuts"]),
     "steam-add": ("Steam shortcuts weren't added", ["Open Steam and sign in once", "Press <b>Try again</b>"]),
@@ -248,8 +251,19 @@ class App:
                               ("Fix a problem", "No sound, crackling, a quiet controller, missing shortcuts and more.", self.fixes),
                               ("Set up again", "Puts the pack's own settings back. Yours are saved first.", self.device)):
             b = Gtk.Button(); b.add(box(True, 4, label(text, "big"), label(sub, "small"))); b.connect("clicked", lambda _, f=fn: f()); rows.append(b)
+        if self.deck(self.saved.get("device") or self.real):
+            b = Gtk.Button(); b.add(box(True, 4, label("Update presets", "big"), label("Puts in the newest Steam Deck presets. Takes seconds, and nothing is rebuilt.", "small"))); b.connect("clicked", lambda *_: self.presets()); rows.insert(1, b)
         self.page("PengVIn is installed", "What would you like to do?", box(True, 14, *rows), [("Close", self.quit)], [("Play", self.play)])
     def tuned(self, dev): return dev == "deck" or (dev in ("legion", "ally") and self.go)   # who gets the pack's own handheld settings
+    def deck(self, dev): return dev == "deck" and self.real in ("deck", "pc")   # who gets the Steam Deck presets
+    def presets(self):
+        self.o = {"DEVICE": "deck", "GAME": self.game_in_config()}; self.result = {}
+        self.page("Updating the presets", "This only takes a moment.", None, [("Stop", self.quit)]); self.run("presets", self.preset_done)
+    def preset_done(self):
+        r = self.result.get("presets"); kept = r == "keep"
+        rows = [row("✓", f"<b>{n}</b>", "ok", t) for n, t in (("recommended", "Smoothest all-rounder"), ("quick", "Quickest controls, a few more hitches"), ("steady", "Fewest hitches, slower controls"), ("original", "What recommended was before"))]
+        sub = "You already have the newest presets." if r == "same" else "The ones you changed were left alone." if kept else "Your old settings were saved first."
+        self.page("The presets are up to date", f"{sub} To change preset, open <b>PengVIn Launcher</b>, pick one, then close it before you play.", card(*rows), [("Close", self.quit), ("Back", self.menu)], [("Play", self.play)])
     def fixes(self):
         dev = self.saved.get("device") or self.real
         def go(**o): self.o = {"DEVICE": dev, "GAME": self.game_in_config(), **o}; self.check_device()
@@ -425,7 +439,7 @@ class App:
             self.answer(y)
             if not self.last[0]: self.progress(step)
         title, no, yes = {"restart-steam": ("Steam needs to restart", "Stop", "Restart Steam"), "steam": ("Steam isn't ready", "Finish without Steam", "Check again"),
-                          "not-updated": ("PengVIn wasn't updated", "Stop", "Carry on"), "nogpu": ("No supported graphics card", "Stop", "Carry on anyway")}.get(code, ("One question", "No", "Yes"))
+                          "not-updated": ("PengVIn wasn't updated", "Stop", "Carry on"), "nogpu": ("No supported graphics card", "Stop", "Carry on anyway"), "presets": ("You've changed some presets", "Keep mine", "Replace them")}.get(code, ("One question", "No", "Yes"))
         self.text = None; go = self.page(title, esc(text), None, [(no, lambda: say(False))], [(yes, lambda: say(True))])[-1]
         go.set_sensitive(False); GLib.timeout_add(1000, lambda: go.set_sensitive(True))   # it's where Show details was, so ignore a late click
     def install(self):
@@ -480,7 +494,7 @@ class App:
             again = ("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))
             if self.real in IN_BIOS and can_open_bios(): again = ("Restart into BIOS", self.bios); todo = ["Press <b>Restart into BIOS</b> below. The next page shows what to change there"]
         elif code in ("folder", "missing"): left.insert(1, ("Choose folder", self.choose)); again = again if code == "missing" else ("Choose folder", self.choose); left = left if code == "missing" else [left[0], left[2]]
-        elif code in ("podman", "updating", "nvidia-no", "settings-old", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
+        elif code in ("podman", "updating", "nvidia-no", "settings-old", "preset-new", "preset-old", "preset-device", "cpu", "distro", "nogpu", "gaming"): again = ("Close", self.quit); left = left[1:]
         self.page(title, esc(text), card(*(row(str(i + 1), t) for i, t in enumerate(todo))), left, [again])
     def bios(self):
         """The steps are shown before it restarts, because nobody can read them after that."""
@@ -496,6 +510,7 @@ class App:
         self.page(PROBLEMS["vram"][0], "Take a photo of these steps first.", card(*(row(str(i + 1), t) for i, t in enumerate(todo))), [("Close", self.quit), ("Back", self.bios)], [("Power off", lambda: subprocess.Popen(["systemctl", "poweroff"]))], art=False)
     def again(self):
         if self.last[0] == "sound": self.sound()
+        elif self.last[0] == "presets": self.presets()
         elif self.last[0]: self.run(*self.last)
         else: self.install()
     def done(self):

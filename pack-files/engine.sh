@@ -80,6 +80,7 @@ if [[ ! -x "$pengvin" ]]; then
     (( free >= ${PACK_TEST_NEED:-40} )) || problem space "Only ${free} GB free on the drive with your home folder. The install needs 40 GB."
 fi
 if [[ "${CHECK:-}" == sound ]]; then [[ -x "$pengvin" ]] || problem build "PengVIn isn't installed yet."; . "$pack/fix-sound.sh"; fix_sound; exit 0; fi
+if [[ "${CHECK:-}" == presets ]]; then [[ -x "$pengvin" ]] || problem build "PengVIn isn't installed yet."; . "$pack/update-presets.sh"; update_presets; exit 0; fi
 if [[ $DEVICE == deck || ( -n "$tuned" && -z "$KEEP_SETTINGS" ) ]] && (( vram > 0 && vram < 3500 )); then problem vram "Graphics memory is set to $(( (vram+512)/1024 )) GB. These settings need 4 GB."; fi
 if [[ $gpu == nvidia && -z "$NVIDIA_OK" ]]; then
     ask nvidia "NVIDIA is early testing: it can freeze or restart the whole PC, and this pack hasn't been tested on it. Try it anyway?" || problem nvidia-no "Stopped, because NVIDIA support is only early testing."
@@ -220,7 +221,7 @@ open(sys.argv[2], "w").write(re.sub(r'(?m)^game = .*$', lambda m: f'game = "{g}"
 PY
     profiles=(); set_preset=
 elif [[ -n "$tuned" ]]; then
-    PACK_AUTO=1 PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} PACK_ALLY=$([[ $real != ally ]] || echo 1) bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$web/settings.log"
+    PACK_AUTO=1 PACK_HANDHELD=$([[ $real != ally && $real != legion && $DEVICE == deck ]] || echo 1) PACK_PRESET=recommended PACK_DUALSENSE=${DUALSENSE:-} PACK_ALLY=$([[ $real != ally ]] || echo 1) bash "$pack/2-Apply-Deck-Settings.sh" "$GAME" 2>&1 | tee "$web/settings.log"
     (( ! PIPESTATUS[0] )) || { why=$(sed -nE 's/^ *problem +//p' "$web/settings.log" | head -1); problem missing "${why:-The settings were not accepted by PengVIn.}"; }
     new=; preset=recommended
 elif [[ $DEVICE == pc && $gpu == amd ]]; then
