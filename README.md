@@ -108,6 +108,8 @@ Two tips:
 
 ## Legion Go and ROG Ally presets
 
+**Set the speed slider to 100.** The speed fix is mainly for the Steam Deck. If yours already runs above 15 real fps, 95 makes the game slightly slower than normal. Pause the game, open **Settings → PengVIn → Mods** and set **Game speed** to 100.
+
 These keep the older set until the new ones have been tested there: `recommended` (default), `alternative` if the picture looks wrong, and `basic` for the lightest graphics, where indoors can glow white.
 
 ## If something goes wrong
