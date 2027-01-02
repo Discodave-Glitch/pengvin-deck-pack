@@ -12,6 +12,8 @@ One double-click sets up [PengVIn](#credits) on a Steam Deck, Steam Machine, Leg
 
 ## What's been tested
 
+**Tested on 2 January 2027:** a new install with PengVIn's latest Nightly works on a Steam Deck.
+
 | Device | Settings it gets | Tested? |
 |---|---|---|
 | **Steam Deck** | Tuned for the Deck, with an audio crackle fix | Yes, on an LCD Deck |
